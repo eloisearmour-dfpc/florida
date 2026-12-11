@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prescription Weather Evaluator — Florida</title>
+  <meta name="author" content="Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit">
+  <script src="config.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      background: #f1f5f9;
+      color: #1e293b;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .card {
+      background: #ffffff;
+      padding: 18px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+    }
+    .watchlist-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .watchlist-bar select {
+      flex: 1;
+      min-width: 180px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #ffffff;
+      cursor: pointer;
+    }
+    .section-header {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin: 16px 0 10px 0;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+    .section-header.first { margin-top: 0; }
+    .rx-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 10px;
+    }
+    .rx-field {
+      display: flex;
+      flex-direction: column;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #475569;
+      position: relative;
+    }
+    .rx-field input,
+    .rx-field select {
+      padding: 7px 8px;
+      font-size: 13px;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      margin-top: 4px;
+      background: #ffffff;
+      box-sizing: border-box;
+    }
+    .rx-field select { padding: 6px 8px; cursor: pointer; }
+    .rx-field input:focus,
+    .rx-field select:focus {
+      outline: none;
+      border-color: #0078d4;
+      box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.12);
+    }
+    .custom-select-btn {
+      padding: 7px 8px;
+      font-size: 12.5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      margin-top: 4px;
+      background: #ffffff;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #0f172a;
+      user-select: none;
+      height: 31px;
+    }
+    .custom-dropdown-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 144px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+      z-index: 1000;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .wind-chk-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      color: #334155;
+      padding: 3px 5px;
+      border-radius: 4px;
+    }
+    .wind-chk-item:hover { background: #f1f5f9; }
+    details.setup-details {
+      margin-bottom: 14px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+    }
+    details.setup-details summary {
+      font-size: 12px;
+      font-weight: 500;
+      color: #475569;
+      cursor: pointer;
+    }
+    .setup-content {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .file-upload-btn {
+      display: inline-block;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .coord-box input {
+      width: 100%;
+      padding: 7px 8px;
+      font-size: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      box-sizing: border-box;
+      margin-top: 5px;
+    }
+    button {
+      background: #0078d4;
+      color: #ffffff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 5px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 14px;
+      width: 100%;
+    }
+    button:hover { background: #0063b1; }
+    button:disabled { cursor: not-allowed; background: #94a3b8; }
+    button.inline-btn { width: auto !important; margin: 0 !important; padding: 6px 11px; font-size: 12px; font-weight: 500; }
+    button.secondary-btn { background: #ffffff; color: #334155; border: 1px solid #cbd5e1; }
+    button.secondary-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
+    button.del-btn:hover { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+    button.export-btn { background: #198754; margin-top: 4px; margin-bottom: 16px; }
+    button.export-btn:hover { background: #157347; }
+
+    /* Caution Banners (Non-Blocking) */
+    .caution-banner {
+      display: none;
+      font-size: 11.5px;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      padding: 7px 10px;
+      border-radius: 5px;
+      margin-top: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      line-height: 1.4;
+    }
+    .caution-banner.visibility {
+      color: #7c2d12;
+      background: #ffedd5;
+      border-color: #fdba74;
+    }
+
+    /* Ground & Drought Conditions Strip */
+    .ground-banner {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: #334155;
+    }
+    .ground-banner-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+    }
+    .ground-stat { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ground-stat .g-label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b; letter-spacing: 0.4px; }
+    .ground-stat .g-val { font-size: 13px; font-weight: 600; color: #0f172a; }
+    .kbdi-input {
+      width: 72px;
+      padding: 3px 6px;
+      font-size: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+    .kbdi-link { font-size: 11px; color: #0078d4; text-decoration: none; font-weight: 600; }
+    .kbdi-link:hover { text-decoration: underline; }
+
+    /* 7-Day Cards */
+    .day-cards-header { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 10px 0; }
+    .day-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .day-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 4px 8px 4px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .day-card:hover { transform: translateY(-1px); border-color: #94a3b8; }
+    .day-card.selected { border-color: #0078d4; box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.25); }
+    .day-card.card-pass { background: #f0fdf4; border-color: #86efac; }
+    .day-card.card-pass .status-pill { background: #16a34a; color: #ffffff; }
+    .day-card.card-warn { background: #fffbeb; border-color: #fcd34d; }
+    .day-card.card-warn .status-pill { background: #d97706; color: #ffffff; }
+    .day-card .storm-badge {
+      font-size: 9px;
+      font-weight: 700;
+      background: #475569;
+      color: #ffffff;
+      padding: 2px 5px;
+      border-radius: 3px;
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .day-card .day-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: #1e293b; margin-top: 2px; }
+    .day-card .day-date { font-size: 10.5px; color: #64748b; margin-bottom: 5px; }
+    .day-card .status-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: #64748b;
+      color: #ffffff;
+      display: inline-block;
+      margin-bottom: 5px;
+    }
+    .day-card .day-stats { font-size: 11px; color: #475569; line-height: 1.3; font-weight: 500; }
+    .day-card .lvori-sub { font-size: 9.5px; color: #b45309; font-weight: 700; margin-top: 3px; }
+
+    .hourly-toggle-bar { margin-top: 10px; text-align: center; }
+    .hourly-toggle-btn {
+      width: 100% !important;
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 0;
+    }
+    .hourly-toggle-btn:hover { background: #f1f5f9; border-color: #94a3b8; color: #0f172a; }
+
+    /* Matrix Table */
+    #matrix-container { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: #ffffff; margin-top: 10px; font-size: 12px; }
+    th, td { border: 1px solid #e2e8f0; padding: 7px 6px; text-align: center; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; font-size: 11px; }
+    .cell-pass { background-color: #dcfce7 !important; color: #166534 !important; font-weight: 600; }
+    .cell-fail { background-color: #fee2e2 !important; color: #991b1b !important; font-weight: 600; }
+    .cell-warn { background-color: #fef3c7 !important; color: #92400e !important; font-weight: 600; }
+    .lvori-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 11px; }
+    .lvori-low { background: #f1f5f9; color: #475569; }
+    .lvori-mod { background: #fef3c7; color: #92400e; }
+    .lvori-high { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
+
+    /* RAWS Metric Tiles */
+    .data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; }
+    .data-item { background: #f8fafc; padding: 10px 12px; border-radius: 6px; border: 1px solid #e2e8f0; }
+    .data-item .label { font-size: 10.5px; color: #64748b; text-transform: uppercase; font-weight: 600; }
+    .data-item .val { font-size: 14px; font-weight: 600; color: #0f172a; margin-top: 4px; }
+
+    /* Map Preview */
+    .map-controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
+    .map-btn-group { display: flex; gap: 6px; }
+    .map-toggle-btn { padding: 4px 10px; font-size: 12px; font-weight: 500; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 5px; cursor: pointer; width: auto !important; margin: 0 !important; }
+    .map-toggle-btn.active { background: #0078d4; border-color: #0078d4; color: #ffffff; }
+    .map-container { display: none; }
+    .map-frame { position: relative; width: 100%; max-width: 600px; margin: 0 auto; }
+    .map-frame img { width: 100%; height: auto; border: 1px solid #cbd5e1; border-radius: 6px; display: block; }
+    .map-frame svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 1000; align-items: center; justify-content: center; }
+    .modal { background: #ffffff; padding: 20px; border-radius: 8px; max-width: 440px; width: 90%; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2); }
+    .modal h4 { margin: 0 0 8px 0; font-size: 16px; }
+    .modal-option { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; color: #334155; cursor: pointer; }
+    .modal-btn-row { display: flex; gap: 8px; margin-top: 16px; }
+    .modal-btn-row button { margin: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. UNIT SELECTION & PRESCRIPTION INPUTS CARD -->
+  <div class="card">
+    <div class="watchlist-bar">
+      <select id="watchlistSelect" onchange="loadFromWatchlist(this.value)">
+        <option value="">-- Saved Units Watchlist --</option>
+      </select>
+      <button type="button" class="inline-btn secondary-btn" onclick="saveCurrentToWatchlist()">Save Unit</button>
+      <button type="button" id="deleteUnitBtn" class="inline-btn secondary-btn del-btn" onclick="deleteFromWatchlist()">Delete</button>
+      <span id="saveConfirmMsg" style="color:#16a34a; font-weight:600; font-size:12px; margin-left:4px; opacity:0; transition:opacity 0.3s;">Saved</span>
+    </div>
+
+    <h3 id="unit-title" style="margin:0 0 3px 0; font-size:17px; color:#0f172a;">Unit Weather Forecast</h3>
+    <div id="status" style="font-size: 12px; color: #64748b; margin-bottom: 14px;">
+      Select a unit on the map, drop a pin, or load from your watchlist.
+    </div>
+
+    <details class="setup-details">
+      <summary>Change boundary or coordinates manually</summary>
+      <div class="setup-content">
+        <label class="file-upload-btn">
+          Upload Unit File (.geojson, .json)
+          <input type="file" id="fileInput" accept=".json,.geojson" onchange="handleFileUpload(event)" style="display:none;">
+        </label>
+        <div class="coord-box">
+          <div style="font-size: 11.5px; font-weight: 500; color: #475569;">Or Enter Lat/Lon Coordinates (Florida):</div>
+          <input type="text" id="coordInput" placeholder="e.g. 29.6516, -82.3248">
+        </div>
+      </div>
+    </details>
+
+    <div class="section-header">Prescription Thresholds</div>
+
+    <div class="rx-grid">
+      <div class="rx-field">Min Temp (°F)<input type="number" id="minTemp" placeholder="None"></div>
+      <div class="rx-field">Max Temp (°F)<input type="number" id="maxTemp" placeholder="None"></div>
+      <div class="rx-field">Min RH (%)<input type="number" id="minRH" placeholder="None"></div>
+      <div class="rx-field">Max RH (%)<input type="number" id="maxRH" placeholder="None"></div>
+      <div class="rx-field">Max Wind (mph)<input type="number" id="maxWind" placeholder="None"></div>
+      <div class="rx-field">Max Gust (mph)<input type="number" id="maxGust" placeholder="None"></div>
+
+      <div class="rx-field"><span id="ventFieldLabel">Min Dispersion (ADI)</span>
+        <select id="minVent">
+          <option value="">Any (None)</option>
+          <option value="6">Night Certified (ADI ≥6)</option>
+          <option value="8">Night Non-Cert (ADI ≥8)</option>
+          <option value="21">Poor–Fair+ (ADI ≥21)</option>
+          <option value="41">Good+ (ADI ≥41)</option>
+          <option value="61">Very Good+ (ADI ≥61)</option>
+          <option value="81">Excellent (ADI &gt; 80 • ctrl caution)</option>
+        </select>
+      </div>
+
+      <div class="rx-field" id="windField">
+        <span style="display:flex; justify-content:space-between; align-items:center;">
+          Wind Dir
+          <span id="windClearBtn" onclick="clearWindDirs(event)" style="cursor:pointer; color:#0078d4; font-size:10.5px; display:none;">Clear</span>
+        </span>
+        <div id="windSelectBtn" class="custom-select-btn" onclick="toggleWindMenu(event)">
+          <span id="windSelectLabel">Any Dir</span>
+        </div>
+        <div id="windMenu" class="custom-dropdown-menu" style="display:none;" onclick="event.stopPropagation()">
+          <label class="wind-chk-item"><input type="checkbox" value="N" onchange="handleWindDirChange()"> N</label>
+          <label class="wind-chk-item"><input type="checkbox" value="NE" onchange="handleWindDirChange()"> NE</label>
+          <label class="wind-chk-item"><input type="checkbox" value="E" onchange="handleWindDirChange()"> E</label>
+          <label class="wind-chk-item"><input type="checkbox" value="SE" onchange="handleWindDirChange()"> SE</label>
+          <label class="wind-chk-item"><input type="checkbox" value="S" onchange="handleWindDirChange()"> S</label>
+          <label class="wind-chk-item"><input type="checkbox" value="SW" onchange="handleWindDirChange()"> SW</label>
+          <label class="wind-chk-item"><input type="checkbox" value="W" onchange="handleWindDirChange()"> W</label>
+          <label class="wind-chk-item"><input type="checkbox" value="NW" onchange="handleWindDirChange()"> NW</label>
+        </div>
+      </div>
+    </div>
+
+    <div id="adi-80-select-caution" class="caution-banner">
+      <strong>Control Caution (ADI &gt; 80):</strong> Daytime ADI values above 80 indicate very unstable air, rapid vertical mixing, and elevated spotting or holding difficulty.
+    </div>
+
+    <button id="evalBtn" onclick="handleEvaluateClick()">Evaluate 7-Day Forecast</button>
+  </div>
+
+  <!-- 2. GROUND / DROUGHT CONDITIONS & 7-DAY OUTLOOK CARD -->
+  <div id="outlook-card" class="card" style="display:none;">
+    <div id="ground-banner" class="ground-banner">
+      <div class="ground-banner-inner">
+        <div class="ground-stat">
+          <span class="g-label">KBDI Drought Index:</span>
+          <input type="number" id="kbdiInput" class="kbdi-input" min="0" max="800" placeholder="0–800" oninput="updateKbdiBadge()">
+          <span class="g-val" id="kbdi-tier-label" style="font-size:12px; color:#475569;">Enter daily KBDI</span>
+          <a class="kbdi-link" href="https://weather.fdacs.gov/KBDI/" target="_blank" rel="noopener noreferrer">(FFS Map ↗)</a>
+        </div>
+        <div class="ground-stat">
+          <span class="g-label">7-Day Forecast Precip:</span>
+          <span class="g-val" id="banner-forecast-precip">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="day-overview-container" style="display:none;">
+      <div class="day-cards-header">
+        <div class="section-header first" style="width:100%; margin-bottom:4px;">7-Day Burn Window Outlook</div>
+        <div id="active-rules-breadcrumb" style="font-size:11px; color:#64748b;"></div>
+        <div id="vent-unavailable-note" class="caution-banner"></div>
+        <div id="adi-80-forecast-note" class="caution-banner"></div>
+        <div id="lvori-caution-note" class="caution-banner visibility"></div>
+      </div>
+      <div class="day-cards-grid" id="day-cards-grid"></div>
+
+      <div class="hourly-toggle-bar">
+        <button type="button" id="btnToggleHourly" class="hourly-toggle-btn" onclick="toggleHourlySection()">
+          Show Hourly Breakdown
+        </button>
+      </div>
+    </div>
+
+    <div id="matrix-container" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span id="active-day-heading" style="font-size:12px; font-weight:700; color:#475569; text-transform:uppercase;">Hourly Breakdown</span>
+        <button class="inline-btn secondary-btn" onclick="showAllHours()" style="font-size:11px; padding:5px 9px;">Show All 7 Days</button>
+      </div>
+      <table id="matrix">
+        <thead>
+          <tr>
+            <th>Date / Time</th>
+            <th>Temp</th>
+            <th>RH</th>
+            <th>20ft Wind</th>
+            <th>Precip</th>
+            <th>Transport Wind</th>
+            <th>Dispersion (ADI)</th>
+            <th>LVORI (Caution)</th>
+          </tr>
+        </thead>
+        <tbody id="matrix-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. NEAREST RAWS / WEATHER STATION CARD -->
+  <div id="raws-box" class="card" style="display:none;">
+    <div class="section-header first" id="raws-header">Nearest Weather Station & Fuel Moisture</div>
+    <div class="data-grid">
+      <div class="data-item"><div class="label">Observed Temp</div><div class="val" id="raws-temp">--</div></div>
+      <div class="data-item"><div class="label">Observed RH</div><div class="val" id="raws-rh">--</div></div>
+      <div class="data-item"><div class="label">Observed Wind</div><div class="val" id="raws-wind">--</div></div>
+      <div class="data-item"><div class="label">Est. 10-Hr Fuel Moisture</div><div class="val" id="raws-fm10">--</div></div>
+      <div class="data-item"><div class="label">Est. 1-Hr Fuel Moisture</div><div class="val" id="raws-fm1">--</div></div>
+      <div class="data-item"><div class="label">Observed At</div><div class="val" id="raws-time">--</div></div>
+    </div>
+  </div>
+
+  <!-- 4. LOCATION PREVIEW MAP CARD -->
+  <div id="map-preview" class="card map-container">
+    <div class="map-controls-row">
+      <span style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.6px;">Location Preview</span>
+      <div class="map-btn-group">
+        <button class="map-toggle-btn active" id="btnSat" onclick="setBasemap('sat')">Satellite</button>
+        <button class="map-toggle-btn" id="btnTopo" onclick="setBasemap('topo')">Topo</button>
+      </div>
+    </div>
+    <div class="map-frame">
+      <img id="map-img" src="" alt="Unit Location Preview">
+      <svg id="map-svg" viewBox="0 0 600 350" preserveAspectRatio="none">
+        <path id="svg-polygon" d="" fill="rgba(0, 255, 255, 0.25)" stroke="#00ffff" stroke-width="3" />
+        <circle id="svg-pin" cx="-50" cy="-50" r="8" fill="#ff0000" stroke="#ffffff" stroke-width="2" />
+      </svg>
+    </div>
+  </div>
+
+  <button id="exportMenuBtn" class="export-btn" style="display:none;" onclick="openExportModal()">Export PDF Briefing</button>
+
+  <!-- 5. AGENCY FOOTER & DISCLAIMER -->
+  <div id="agencyFooter" class="card" style="padding:12px 16px; margin-bottom:0; background:#f8fafc; font-size:11.5px; color:#475569; line-height:1.4;"></div>
+
+  <!-- PDF Configuration Modal -->
+  <div id="exportModal" class="modal-overlay">
+    <div class="modal">
+      <h4>Export Report Options</h4>
+      <p style="font-size:12.5px; color:#64748b; margin-bottom:12px;">Select data sections to include in your printed PDF report:</p>
+      <label class="modal-option"><input type="checkbox" id="chkOnlyInRx"><span><strong>Only export burn windows</strong> (filter out out-of-prescription hours)</span></label>
+      <label class="modal-option"><input type="checkbox" id="chk7DaySummary" checked> 7-Day Outlook Cards, KBDI & Cautions</label>
+      <label class="modal-option"><input type="checkbox" id="chkMatrix" checked> Hourly Forecast Matrix (with ADI & LVORI)</label>
+      <label class="modal-option"><input type="checkbox" id="chkRaws" checked> Live Station & Fuel Moisture</label>
+      <label class="modal-option"><input type="checkbox" id="chkSatMap" checked> Satellite Map Preview</label>
+      <label class="modal-option"><input type="checkbox" id="chkTopoMap" checked> Topographic Map Preview</label>
+      <div class="modal-btn-row">
+        <button class="inline-btn" style="background:#0078d4; color:#fff;" onclick="generatePDF()">Print / Save as PDF</button>
+        <button class="inline-btn secondary-btn" onclick="closeExportModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CFG = window.RX_TOOL_CONFIG || {
+      attribution: {
+        prefix: "Developed for situational awareness by the ",
+        orgName: "Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit",
+        orgUrl: "https://dfpc.colorado.gov/sections/wildland-fire-management",
+        partnerSuffix: " in collaboration with USFS Southern Region - Florida."
+      }
+    };
+
+    (function renderFooter() {
+      const a = CFG.attribution;
+      document.getElementById('agencyFooter').innerHTML =
+        `${a.prefix}<a href="${a.orgUrl}" target="_blank" rel="noopener noreferrer" style="color:#0078d4; font-weight:600; text-decoration:none;">${a.orgName}</a>${a.partnerSuffix}`;
+    })();
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawUnit = urlParams.get('unit') || urlParams.get('Name') || urlParams.get('name');
+    const rawGeometry = urlParams.get('rings') || urlParams.get('geometry') || urlParams.get('geojson');
+
+    let currentRings = null;
+    let cachedCoords = null;
+    let isUploadedUnit = false;
+    let currentBasemap = 'sat';
+    let currentBboxStr = '';
+    let activeUnitLabel = sanitizeUnitName(rawUnit ? decodeURIComponent(rawUnit) : null) || 'Unit Weather Forecast';
+
+    let permittedWindDirs = new Set();
+    let cachedHourlyRecords = [];
+    let activeDayFilter = null;
+
+    document.getElementById('unit-title').innerText = activeUnitLabel;
+
+    function updateKbdiBadge() {
+      const raw = document.getElementById('kbdiInput').value.trim();
+      const lbl = document.getElementById('kbdi-tier-label');
+      if (raw === '' || isNaN(raw)) {
+        lbl.innerText = 'Enter daily KBDI';
+        lbl.style.color = '#475569';
+        return;
+      }
+      const v = Math.max(0, Math.min(800, parseInt(raw, 10)));
+      if (v < 200) {
+        lbl.innerText = `Low (${v}) — Moist upper litter`;
+        lbl.style.color = '#15803d';
+      } else if (v < 400) {
+        lbl.innerText = `Moderate (${v}) — Normal seasonal drying`;
+        lbl.style.color = '#0369a1';
+      } else if (v < 600) {
+        lbl.innerText = `High (${v}) — Duff & organic involvement`;
+        lbl.style.color = '#b45309';
+      } else {
+        lbl.innerText = `Severe (${v}) — High muck/smoldering caution`;
+        lbl.style.color = '#b91c1c';
+      }
+    }
+
+    function updateAdi80SelectBanner() {
+      const val = parseFloat(document.getElementById('minVent').value);
+      document.getElementById('adi-80-select-caution').style.display = (!isNaN(val) && val > 80) ? 'block' : 'none';
+    }
+
+    ['minTemp', 'maxTemp', 'minRH', 'maxRH', 'maxWind', 'maxGust'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (cachedHourlyRecords.length > 0) reEvaluateAllData();
+      });
+    });
+
+    document.getElementById('minVent').addEventListener('change', () => {
+      updateAdi80SelectBanner();
+      if (cachedHourlyRecords.length > 0) reEvaluateAllData();
+    });
+
+    document.getElementById('coordInput').addEventListener('input', () => {
+      currentRings = null;
+      isUploadedUnit = false;
+      cachedHourlyRecords = [];
+    });
+
+    /* Watchlist */
+    const STORAGE_KEY = 'rx_weather_fl_watchlist';
+    let pendingDeleteUnit = null;
+    let deleteConfirmTimer = null;
+
+    function getWatchlist() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { return {}; } }
+    function saveWatchlist(list) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); populateWatchlistDropdown(); } catch (e) {} }
+    function populateWatchlistDropdown() {
+      const dropdown = document.getElementById('watchlistSelect');
+      const list = getWatchlist();
+      dropdown.innerHTML = '<option value="">-- Saved Units Watchlist --</option>';
+      Object.keys(list).sort().forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.innerText = name;
+        dropdown.appendChild(opt);
+      });
+    }
+    function saveCurrentToWatchlist() {
+      const currentName = activeUnitLabel && activeUnitLabel !== 'Unit Weather Forecast' ? activeUnitLabel : 'Custom FL Unit';
+      const list = getWatchlist();
+      list[currentName] = {
+        name: currentName,
+        coords: document.getElementById('coordInput').value,
+        rings: currentRings,
+        minTemp: document.getElementById('minTemp').value,
+        maxTemp: document.getElementById('maxTemp').value,
+        minRH: document.getElementById('minRH').value,
+        maxRH: document.getElementById('maxRH').value,
+        maxWind: document.getElementById('maxWind').value,
+        maxGust: document.getElementById('maxGust').value,
+        minVent: document.getElementById('minVent').value,
+        kbdi: document.getElementById('kbdiInput').value,
+        windDirs: Array.from(permittedWindDirs)
+      };
+      saveWatchlist(list);
+      document.getElementById('watchlistSelect').value = currentName;
+      const msg = document.getElementById('saveConfirmMsg');
+      msg.style.opacity = 1;
+      setTimeout(() => msg.style.opacity = 0, 1800);
+    }
+    function deleteFromWatchlist() {
+      const selName = document.getElementById('watchlistSelect').value;
+      if (!selName) return;
+      const btn = document.getElementById('deleteUnitBtn');
+      if (pendingDeleteUnit !== selName) {
+        pendingDeleteUnit = selName;
+        btn.innerText = 'Confirm?';
+        if (deleteConfirmTimer) clearTimeout(deleteConfirmTimer);
+        deleteConfirmTimer = setTimeout(() => { pendingDeleteUnit = null; btn.innerText = 'Delete'; }, 3000);
+        return;
+      }
+      pendingDeleteUnit = null;
+      btn.innerText = 'Delete';
+      const list = getWatchlist();
+      delete list[selName];
+      saveWatchlist(list);
+    }
+    function loadFromWatchlist(unitName) {
+      if (!unitName) return;
+      const u = getWatchlist()[unitName];
+      if (!u) return;
+      activeUnitLabel = u.name;
+      document.getElementById('unit-title').innerText = activeUnitLabel;
+      document.getElementById('coordInput').value = u.coords || '';
+      currentRings = u.rings || null;
+      isUploadedUnit = !!currentRings;
+      cachedHourlyRecords = [];
+      document.getElementById('minTemp').value = u.minTemp || '';
+      document.getElementById('maxTemp').value = u.maxTemp || '';
+      document.getElementById('minRH').value = u.minRH || '';
+      document.getElementById('maxRH').value = u.maxRH || '';
+      document.getElementById('maxWind').value = u.maxWind || '';
+      document.getElementById('maxGust').value = u.maxGust || '';
+      document.getElementById('minVent').value = u.minVent || '';
+      document.getElementById('kbdiInput').value = u.kbdi || '';
+      updateKbdiBadge();
+      updateAdi80SelectBanner();
+      permittedWindDirs = new Set(u.windDirs || []);
+      updateWindSelectUI();
+      runEvaluation(true);
+    }
+    populateWatchlistDropdown();
+
+    /* Wind Dir Multi-Select */
+    function toggleWindMenu(e) {
+      if (e) e.stopPropagation();
+      const m = document.getElementById('windMenu');
+      m.style.display = (m.style.display === 'none' || m.style.display === '') ? 'grid' : 'none';
+    }
+    function handleWindDirChange() {
+      permittedWindDirs.clear();
+      document.querySelectorAll('#windMenu input[type="checkbox"]').forEach(c => { if (c.checked) permittedWindDirs.add(c.value); });
+      updateWindSelectUI();
+      if (cachedHourlyRecords.length > 0) reEvaluateAllData();
+    }
+    function clearWindDirs(e) {
+      if (e) e.stopPropagation();
+      permittedWindDirs.clear();
+      updateWindSelectUI();
+      if (cachedHourlyRecords.length > 0) reEvaluateAllData();
+    }
+    function updateWindSelectUI() {
+      document.querySelectorAll('#windMenu input[type="checkbox"]').forEach(c => { c.checked = permittedWindDirs.has(c.value); });
+      const label = document.getElementById('windSelectLabel');
+      const clearBtn = document.getElementById('windClearBtn');
+      if (permittedWindDirs.size === 0) { label.innerText = 'Any Dir'; clearBtn.style.display = 'none'; }
+      else {
+        const arr = Array.from(permittedWindDirs);
+        label.innerText = arr.length <= 3 ? arr.join(',') : `${arr.length} Selected`;
+        clearBtn.style.display = 'inline';
+      }
+    }
+    document.addEventListener('click', (e) => {
+      const f = document.getElementById('windField');
+      if (f && !f.contains(e.target)) document.getElementById('windMenu').style.display = 'none';
+    });
+
+    function toggleHourlySection() {
+      const container = document.getElementById('matrix-container');
+      const btn = document.getElementById('btnToggleHourly');
+      const isOpen = container.style.display !== 'none';
+      container.style.display = isOpen ? 'none' : 'block';
+      btn.innerText = isOpen ? 'Show Hourly Breakdown' : 'Hide Hourly Breakdown';
+      if (!isOpen) renderMatrixRows();
+    }
+
+    /* Geometry, Lavdas ADI & LVORI Helpers */
+    function sanitizeUnitName(name) {
+      if (!name) return null;
+      const s = String(name).trim();
+      return (s === '' || s === '{Name}' || s.toLowerCase() === 'none' || s.toLowerCase() === 'null') ? null : s;
+    }
+    function normalizePoint(n1, n2) {
+      let lat, lon;
+      if (Math.abs(n1) > 50 && Math.abs(n2) <= 50) { lon = n1; lat = n2; }
+      else if (Math.abs(n2) > 50 && Math.abs(n1) <= 50) { lat = n1; lon = n2; }
+      else { lon = n1; lat = n2; }
+      if (lon > 0 && lon < 180) lon = -lon;
+      return { lat, lon };
+    }
+    function calculateRingsCentroid(rings) {
+      if (!rings || !rings.length) return null;
+      let sumLat = 0, sumLon = 0, count = 0;
+      rings.forEach(ring => ring.forEach(pt => { const n = normalizePoint(pt[0], pt[1]); sumLat += n.lat; sumLon += n.lon; count++; }));
+      return count ? { lat: sumLat / count, lon: sumLon / count } : null;
+    }
+    function parseSmartCoordinates(rawText) {
+      if (!rawText) return null;
+      const nums = rawText.match(/[-+]?\d*\.?\d+/g);
+      if (!nums || nums.length < 2) return null;
+      const norm = normalizePoint(parseFloat(nums[0]), parseFloat(nums[1]));
+      if (isNaN(norm.lat) || isNaN(norm.lon) || norm.lat < 24 || norm.lat > 50 || norm.lon > -65 || norm.lon < -130) return null;
+      return norm;
+    }
+    function calculateFuelMoisture(tempF, rh) {
+      if (isNaN(tempF) || isNaN(rh)) return { fm10: 'N/A', fm1: 'N/A' };
+      let emc = rh < 10 ? 0.03229 + (0.281073 * rh) - (0.000578 * rh * tempF)
+        : rh <= 50 ? 2.22749 + (0.160107 * rh) - (0.01478 * tempF)
+        : 21.0606 + (0.005565 * Math.pow(rh, 2)) - (0.00035 * tempF * rh) - (0.483199 * rh);
+      emc = Math.max(1, Math.min(emc, 35));
+      return { fm10: (emc * 1.28).toFixed(1) + '%', fm1: emc.toFixed(1) + '%' };
+    }
+    function getLocalDayKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function to8PointSector(dirStr) {
+      const d = (dirStr || '').toUpperCase();
+      if (['N', 'NNE', 'NNW'].includes(d)) return 'N';
+      if (['NE', 'ENE'].includes(d)) return 'NE';
+      if (['E', 'ESE'].includes(d)) return 'E';
+      if (['SE', 'SSE'].includes(d)) return 'SE';
+      if (['S', 'SSW'].includes(d)) return 'S';
+      if (['SW', 'WSW'].includes(d)) return 'SW';
+      if (['W', 'WNW'].includes(d)) return 'W';
+      if (['NW', 'WNW'].includes(d)) return 'NW';
+      return d;
+    }
+    function parseIsoDurationHours(durationStr) {
+      if (!durationStr) return 1;
+      const match = durationStr.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/);
+      if (!match) return 1;
+      const total = (parseInt(match[1] || '0', 10) * 24) + parseInt(match[2] || '0', 10) + (parseInt(match[3] || '0', 10) / 60);
+      return total > 0 ? total : 1;
+    }
+    function getHourlyRateForTime(valuesArray, targetTime) {
+      if (!valuesArray?.length) return 0;
+      const targetMs = targetTime.getTime();
+      for (const item of valuesArray) {
+        const [timeStr, durationStr] = item.validTime.split('/');
+        const startMs = new Date(timeStr).getTime();
+        const hours = parseIsoDurationHours(durationStr);
+        if (targetMs >= startMs && targetMs < (startMs + hours * 3600000)) return (item.value || 0) / hours;
+      }
+      return 0;
+    }
+    function getValueForTime(valuesArray, targetTime) {
+      if (!valuesArray?.length) return null;
+      const targetMs = targetTime.getTime();
+      for (const item of valuesArray) {
+        const [timeStr, durationStr] = item.validTime.split('/');
+        const startMs = new Date(timeStr).getTime();
+        const hours = parseIsoDurationHours(durationStr);
+        if (targetMs >= startMs && targetMs < (startMs + hours * 3600000)) return item.value;
+      }
+      return null;
+    }
+
+    function getSolarElevationDeg(dateObj, lat, lon) {
+      const startOfYear = new Date(Date.UTC(dateObj.getUTCFullYear(), 0, 1));
+      const dayOfYear = Math.floor((dateObj - startOfYear) / 86400000) + 1;
+      const utcHours = dateObj.getUTCHours() + (dateObj.getUTCMinutes() / 60);
+      const gamma = (2 * Math.PI / 365) * (dayOfYear - 1 + (utcHours - 12) / 24);
+      const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+      const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+      const trueSolarMin = (utcHours * 60 + eqTime + 4 * lon + 1440) % 1440;
+      const hourAngleDeg = (trueSolarMin / 4) < 0 ? (trueSolarMin / 4) + 180 : (trueSolarMin / 4) - 180;
+      const haRad = hourAngleDeg * Math.PI / 180;
+      const latRad = lat * Math.PI / 180;
+      const cosZenith = Math.sin(latRad) * Math.sin(decl) + Math.cos(latRad) * Math.cos(decl) * Math.cos(haRad);
+      return 90 - (Math.acos(Math.max(-1, Math.min(1, cosZenith))) * 180 / Math.PI);
+    }
+
+    function computeLavdasAdi(mHeightMeters, tWindKmh, surfaceWindMph, skyCoverPct, solarElevDeg) {
+      if (mHeightMeters === null || tWindKmh === null) return null;
+      const mixM = Math.max(50, mHeightMeters);
+      const uMs = Math.max(0.5, tWindKmh / 3.6);
+      const sfcMs = Math.max(0, (surfaceWindMph || 0) * 0.44704);
+      const cloud = (skyCoverPct !== null && !isNaN(skyCoverPct)) ? skyCoverPct : 30;
+      const isDay = solarElevDeg > 0;
+      let stab = 4;
+      if (isDay) {
+        let insolation = solarElevDeg > 60 ? 3 : (solarElevDeg <= 35 ? 1 : 2);
+        if (cloud >= 80) insolation = Math.max(1, insolation - 2);
+        else if (cloud >= 50) insolation = Math.max(1, insolation - 1);
+        if (sfcMs < 2) stab = insolation === 3 ? 1 : (insolation === 2 ? 1.5 : 2);
+        else if (sfcMs < 3) stab = insolation === 3 ? 1.5 : (insolation === 2 ? 2 : 3);
+        else if (sfcMs < 5) stab = insolation === 3 ? 2 : (insolation === 2 ? 2.5 : 3);
+        else if (sfcMs < 6) stab = insolation === 3 ? 3 : 4;
+      } else {
+        if (cloud >= 50) stab = sfcMs < 3 ? 5 : 4;
+        else stab = sfcMs < 2 ? 6 : (sfcMs < 3 ? 5.5 : (sfcMs < 5 ? 5 : 4));
+      }
+      const rawAdi = (Math.pow(mixM, 0.85) * Math.pow(uMs, 0.75) * Math.pow(4 / stab, 1.35)) / 14.5;
+      return Math.max(1, Math.round(rawAdi));
+    }
+
+    /* Lavdas & Achtemeier Low Visibility Occurrence Risk Index (LVORI 1–10) */
+    function computeLvori(adi, rh) {
+      if (adi === null || rh === null || isNaN(adi) || isNaN(rh)) return null;
+      // Combines atmospheric dispersion stagnation (low ADI) with high moisture (RH)
+      let rhScore = 1;
+      if (rh >= 95) rhScore = 5;
+      else if (rh >= 90) rhScore = 4;
+      else if (rh >= 80) rhScore = 3;
+      else if (rh >= 70) rhScore = 2;
+
+      let adiScore = 1;
+      if (adi <= 3) adiScore = 5;
+      else if (adi <= 6) adiScore = 4;
+      else if (adi <= 12) adiScore = 3;
+      else if (adi <= 20) adiScore = 2;
+
+      return Math.max(1, Math.min(10, rhScore + adiScore));
+    }
+
+    function getLvoriBadgeHtml(lvori) {
+      if (lvori === null || isNaN(lvori)) return '<span style="color:#94a3b8;">--</span>';
+      if (lvori >= 8) return `<span class="lvori-pill lvori-high">${lvori}/10 (High Fog Risk)</span>`;
+      if (lvori >= 6) return `<span class="lvori-pill lvori-mod">${lvori}/10 (Mod Caution)</span>`;
+      return `<span class="lvori-pill lvori-low">${lvori}/10 (Low)</span>`;
+    }
+
+    function getFloridaAdiCategory(adi, isDay) {
+      if (adi === null || isNaN(adi)) return { text: 'N/A', cls: '' };
+      if (isDay) {
+        if (adi <= 20) return { text: 'POOR (0-20)', cls: 'cell-fail' };
+        if (adi <= 40) return { text: 'POOR-FAIR (21-40)', cls: 'cell-warn' };
+        if (adi <= 60) return { text: 'GOOD (41-60)', cls: 'cell-pass' };
+        if (adi <= 80) return { text: 'VERY GOOD (61-80)', cls: 'cell-pass' };
+        return { text: 'EXCELLENT (80+ • ctrl caution)', cls: 'cell-pass' };
+      } else {
+        if (adi <= 2) return { text: 'POOR (0-2 Night)', cls: 'cell-fail' };
+        if (adi <= 4) return { text: 'POOR-FAIR (3-4 Night)', cls: 'cell-warn' };
+        if (adi <= 7) return { text: 'GOOD (5-7 Night)', cls: 'cell-pass' };
+        return { text: 'VERY GOOD (8+ Night)', cls: 'cell-pass' };
+      }
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          let geom = parsed.type === 'FeatureCollection' ? parsed.features[0].geometry : (parsed.type === 'Feature' ? parsed.geometry : parsed);
+          let rings = geom.type === 'Polygon' ? geom.coordinates : (geom.type === 'MultiPolygon' ? geom.coordinates[0] : geom.rings);
+          if (rings?.length) {
+            currentRings = rings;
+            isUploadedUnit = true;
+            cachedHourlyRecords = [];
+            activeUnitLabel = `${file.name.replace(/\.[^/.]+$/, "")} (Custom Upload)`;
+            document.getElementById('unit-title').innerText = activeUnitLabel;
+            const c = calculateRingsCentroid(currentRings);
+            if (c) {
+              document.getElementById('coordInput').value = `${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}`;
+              runEvaluation(true);
+            }
+          }
+        } catch (err) { alert("Error parsing GeoJSON file: " + err.message); }
+      };
+      reader.readAsText(file);
+    }
+
+    async function fetchRawsData(lat, lon) {
+      try {
+        const stationsRes = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}/stations`);
+        if (!stationsRes.ok) return;
+        const stationsData = await stationsRes.json();
+        const station = stationsData.features?.[0]?.properties;
+        if (!station?.stationIdentifier) return;
+
+        const obsRes = await fetch(`https://api.weather.gov/stations/${station.stationIdentifier}/observations/latest`);
+        if (!obsRes.ok) return;
+        const props = (await obsRes.json()).properties || {};
+
+        const tempF = props.temperature?.value != null ? Math.round((props.temperature.value * 9/5) + 32) : null;
+        const rh = props.relativeHumidity?.value != null ? Math.round(props.relativeHumidity.value) : null;
+        const windMph = props.windSpeed?.value != null ? Math.round(props.windSpeed.value * 0.621371) : null;
+        const timeFormatted = props.timestamp ? new Date(props.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'NO DATA';
+
+        document.getElementById('raws-header').innerText = `Nearest Weather Station: ${station.name} (${station.stationIdentifier})`;
+        document.getElementById('raws-temp').innerText = tempF !== null ? `${tempF}°F` : 'NO DATA';
+        document.getElementById('raws-rh').innerText = rh !== null ? `${rh}%` : 'NO DATA';
+        document.getElementById('raws-wind').innerText = windMph !== null ? `${windMph} mph` : 'NO DATA';
+        document.getElementById('raws-time').innerText = timeFormatted;
+
+        if (tempF !== null && rh !== null) {
+          const fm = calculateFuelMoisture(tempF, rh);
+          document.getElementById('raws-fm10').innerText = fm.fm10;
+          document.getElementById('raws-fm1').innerText = fm.fm1;
+        }
+        document.getElementById('raws-box').style.display = 'block';
+      } catch (e) {}
+    }
+
+    function setBasemap(type) {
+      currentBasemap = type;
+      document.getElementById('btnSat').classList.toggle('active', type === 'sat');
+      document.getElementById('btnTopo').classList.toggle('active', type === 'topo');
+      updateMapImage();
+    }
+    function updateMapImage() {
+      if (!currentBboxStr) return;
+      document.getElementById('map-img').src = currentBasemap === 'sat'
+        ? `https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/export?bbox=${currentBboxStr}&bboxSR=4326&imageSR=4326&size=600,350&f=image`
+        : `https://services.arcgisonline.com/arcgis/rest/services/World_Topo_Map/MapServer/export?bbox=${currentBboxStr}&bboxSR=4326&imageSR=4326&size=600,350&f=image`;
+      document.getElementById('map-preview').style.display = 'block';
+    }
+    function updateMapPreview(lat, lon) {
+      let minLon, maxLon, minLat, maxLat;
+      if (currentRings?.length) {
+        let allLons = [], allLats = [];
+        currentRings.forEach(ring => ring.forEach(pt => { const n = normalizePoint(pt[0], pt[1]); allLons.push(n.lon); allLats.push(n.lat); }));
+        minLon = Math.min(...allLons); maxLon = Math.max(...allLons);
+        minLat = Math.min(...allLats); maxLat = Math.max(...allLats);
+        const lonPad = ((maxLon - minLon) || 0.01) * 0.25, latPad = ((maxLat - minLat) || 0.01) * 0.25;
+        minLon -= lonPad; maxLon += lonPad; minLat -= latPad; maxLat += latPad;
+        let svgPath = '';
+        currentRings.forEach(ring => {
+          ring.forEach((pt, idx) => {
+            const n = normalizePoint(pt[0], pt[1]);
+            const x = (((n.lon - minLon) / (maxLon - minLon)) * 600).toFixed(1);
+            const y = ((1 - (n.lat - minLat) / (maxLat - minLat)) * 350).toFixed(1);
+            svgPath += (idx === 0 ? `M ${x} ${y} ` : `L ${x} ${y} `);
+          });
+          svgPath += 'Z ';
+        });
+        document.getElementById('svg-polygon').setAttribute('d', svgPath);
+        document.getElementById('svg-pin').setAttribute('cx', '-50');
+      } else {
+        minLon = lon - 0.015; maxLon = lon + 0.015; minLat = lat - 0.015; maxLat = lat + 0.015;
+        document.getElementById('svg-polygon').setAttribute('d', '');
+        document.getElementById('svg-pin').setAttribute('cx', '300');
+        document.getElementById('svg-pin').setAttribute('cy', '175');
+      }
+      currentBboxStr = `${minLon.toFixed(5)},${minLat.toFixed(5)},${maxLon.toFixed(5)},${maxLat.toFixed(5)}`;
+      updateMapImage();
+    }
+
+    function handleEvaluateClick() {
+      if (cachedHourlyRecords?.length) reEvaluateAllData();
+      else runEvaluation(true);
+    }
+
+    async function runEvaluation(isManual = false) {
+      const evalBtn = document.getElementById('evalBtn');
+      const origText = evalBtn.innerText;
+      evalBtn.innerText = "Evaluating...";
+      evalBtn.disabled = true;
+
+      try {
+        let coords = currentRings?.length ? calculateRingsCentroid(currentRings) : parseSmartCoordinates(document.getElementById('coordInput').value);
+        if (!coords) {
+          document.getElementById('status').innerText = "Select a unit on the map or enter valid Florida coordinates (e.g., 29.6516, -82.3248).";
+          return;
+        }
+        const { lat, lon } = coords;
+        document.getElementById('coordInput').value = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+
+        updateMapPreview(lat, lon);
+        fetchRawsData(lat, lon);
+
+        const pointRes = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`);
+        if (!pointRes.ok) throw new Error("Could not reach NWS grid point.");
+        const pointData = await pointRes.json();
+        const loc = pointData.properties.relativeLocation.properties;
+
+        const [forecastRes, gridRes] = await Promise.all([
+          fetch(pointData.properties.forecastHourly),
+          fetch(pointData.properties.forecastGridData)
+        ]);
+        if (!forecastRes.ok || !gridRes.ok) throw new Error("NWS forecast data is currently unreachable.");
+
+        const forecastData = await forecastRes.json();
+        const gridData = await gridRes.json();
+
+        const periods = forecastData.properties.periods || [];
+        const mixingHeightVals = gridData.properties?.mixingHeight?.values || [];
+        const transportWindVals = gridData.properties?.transportWindSpeed?.values || [];
+        const dispersionVals = gridData.properties?.dispersionIndex?.values || gridData.properties?.atmosphericDispersionIndex?.values || [];
+        const lvoriVals = gridData.properties?.lowVisibilityOccurrenceRiskIndex?.values || [];
+        const skyCoverVals = gridData.properties?.skyCover?.values || [];
+        const qpfVals = gridData.properties?.quantitativePrecipitation?.values || [];
+
+        cachedHourlyRecords = periods.map(p => {
+          const pTime = new Date(p.startTime);
+          const temp = p.temperature;
+          const wind = parseInt(p.windSpeed);
+          const windDirRaw = p.windDirection || '';
+          const windDirSector = to8PointSector(windDirRaw);
+          const rh = p.relativeHumidity ? p.relativeHumidity.value : null;
+          const gust = p.windGust ? parseInt(p.windGust) : wind;
+          const pop = p.probabilityOfPrecipitation ? p.probabilityOfPrecipitation.value : 0;
+          const rainIn = getHourlyRateForTime(qpfVals, pTime) * 0.0393701;
+
+          const mHeightMeters = getValueForTime(mixingHeightVals, pTime);
+          const tWindKmh = getValueForTime(transportWindVals, pTime);
+          const skyCover = getValueForTime(skyCoverVals, pTime);
+          const directNwsAdi = getValueForTime(dispersionVals, pTime);
+          const directNwsLvori = getValueForTime(lvoriVals, pTime);
+          const tWindMph = tWindKmh !== null ? Math.round(tWindKmh * 0.621371) : null;
+
+          const solarElevDeg = getSolarElevationDeg(pTime, lat, lon);
+          const isDaytime = solarElevDeg > 0;
+          const adiValue = (directNwsAdi !== null && !isNaN(directNwsAdi))
+            ? Math.round(directNwsAdi)
+            : computeLavdasAdi(mHeightMeters, tWindKmh, wind, skyCover, solarElevDeg);
+
+          const lvoriValue = (directNwsLvori !== null && !isNaN(directNwsLvori))
+            ? Math.round(directNwsLvori)
+            : computeLvori(adiValue, rh);
+
+          return {
+            pTime, temp, wind, windDirRaw, windDirSector, gust,
+            windDisplay: p.windGust ? `${p.windSpeed} ${windDirRaw} (G${parseInt(p.windGust)})` : `${p.windSpeed} ${windDirRaw}`,
+            rh, pop, rainIn, tWindMph, adiValue, lvoriValue, isDaytime
+          };
+        });
+
+        const total7DayRain = cachedHourlyRecords.reduce((sum, r) => sum + (r.rainIn || 0), 0);
+        document.getElementById('banner-forecast-precip').innerText = total7DayRain >= 0.05 ? `${total7DayRain.toFixed(2)}" Rain` : 'None forecasted';
+
+        document.getElementById('outlook-card').style.display = 'block';
+        document.getElementById('ground-banner').style.display = 'block';
+        document.getElementById('status').innerHTML = `Forecast loaded for: <strong style="color:#1e293b;">${loc.city}, ${loc.state}</strong> (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+        document.querySelector('details.setup-details').removeAttribute('open');
+
+        reEvaluateAllData();
+        document.getElementById('day-overview-container').style.display = 'block';
+        if (!isManual) {
+          document.getElementById('matrix-container').style.display = 'none';
+          document.getElementById('btnToggleHourly').innerText = 'Show Hourly Breakdown';
+        }
+        document.getElementById('exportMenuBtn').style.display = 'block';
+      } catch (err) {
+        document.getElementById('status').innerText = 'Error: ' + err.message;
+      } finally {
+        evalBtn.innerText = origText;
+        evalBtn.disabled = false;
+      }
+    }
+
+    function getNumOrNull(id) {
+      const val = document.getElementById(id).value.trim();
+      return (val !== "" && !isNaN(val)) ? parseFloat(val) : null;
+    }
+
+    function reEvaluateAllData() {
+      const minTemp = getNumOrNull('minTemp');
+      const maxTemp = getNumOrNull('maxTemp');
+      const minRH = getNumOrNull('minRH');
+      const maxRH = getNumOrNull('maxRH');
+      const maxWind = getNumOrNull('maxWind');
+      const maxGust = getNumOrNull('maxGust');
+      const minVent = getNumOrNull('minVent');
+      const hasWindDir = permittedWindDirs.size > 0;
+
+      const hasAnyDispData = cachedHourlyRecords.some(r => r.adiValue !== null);
+      const ventNoteEl = document.getElementById('vent-unavailable-note');
+      if (cachedHourlyRecords.length > 0 && !hasAnyDispData) {
+        ventNoteEl.style.display = 'block';
+        ventNoteEl.innerText = 'Local NWS office does not offer Mixing Height / Transport Wind forecast at this moment.';
+      } else {
+        ventNoteEl.style.display = 'none';
+      }
+
+      // Non-blocking cautions for ADI > 80 and High LVORI (7–10)
+      const highAdiHours = cachedHourlyRecords.filter(r => r.isDaytime && r.adiValue !== null && r.adiValue > 80);
+      const adi80El = document.getElementById('adi-80-forecast-note');
+      if (highAdiHours.length > 0) {
+        adi80El.style.display = 'block';
+        adi80El.innerHTML = `<strong>High-ADI Control Caution:</strong> ${highAdiHours.length} daytime forecast hour(s) exceed <strong>ADI 80</strong> — watch for rapid vertical mixing, spotting, and holding challenges.`;
+      } else {
+        adi80El.style.display = 'none';
+      }
+
+      const highLvoriHours = cachedHourlyRecords.filter(r => r.lvoriValue !== null && r.lvoriValue >= 8);
+      const lvoriEl = document.getElementById('lvori-caution-note');
+      if (highLvoriHours.length > 0) {
+        lvoriEl.style.display = 'block';
+        lvoriEl.innerHTML = `<strong>Roadway Visibility / Super-Fog Caution (Non-Blocking):</strong> ${highLvoriHours.length} forecast hour(s) reach <strong>LVORI 8–10</strong> (high nighttime/early-morning fog & smoke risk near roadways). Burn windows are not disqualified.`;
+      } else {
+        lvoriEl.style.display = 'none';
+      }
+
+      const hasAnyConstraint = (minTemp !== null || maxTemp !== null || minRH !== null || maxRH !== null || maxWind !== null || maxGust !== null || minVent !== null || hasWindDir);
+      let activeRulesList = [];
+      if (minTemp !== null && maxTemp !== null) activeRulesList.push(`Temp ${minTemp}–${maxTemp}°F`);
+      else if (minTemp !== null) activeRulesList.push(`Temp ≥${minTemp}°F`);
+      else if (maxTemp !== null) activeRulesList.push(`Temp ≤${maxTemp}°F`);
+      if (minRH !== null && maxRH !== null) activeRulesList.push(`RH ${minRH}–${maxRH}%`);
+      else if (minRH !== null) activeRulesList.push(`RH ≥${minRH}%`);
+      else if (maxRH !== null) activeRulesList.push(`RH ≤${maxRH}%`);
+      if (maxWind !== null) activeRulesList.push(`Wind ≤${maxWind} mph`);
+      if (maxGust !== null) activeRulesList.push(`Gust ≤${maxGust} mph`);
+      if (minVent !== null) activeRulesList.push(minVent > 80 ? 'ADI > 80' : `ADI ≥${minVent}`);
+      if (hasWindDir) activeRulesList.push(`Dir: ${Array.from(permittedWindDirs).join(',')}`);
+
+      document.getElementById('active-rules-breadcrumb').innerText = hasAnyConstraint
+        ? `Active Constraints: ${activeRulesList.join(' | ')}`
+        : `No constraints set — enter thresholds above to filter burn windows.`;
+
+      const dayGroups = {};
+      cachedHourlyRecords.forEach(r => {
+        const dayKey = getLocalDayKey(r.pTime);
+        if (!dayGroups[dayKey]) dayGroups[dayKey] = [];
+
+        const tempOk = (minTemp === null || r.temp >= minTemp) && (maxTemp === null || r.temp <= maxTemp);
+        const rhOk = (minRH === null || (r.rh !== null && r.rh >= minRH)) && (maxRH === null || (r.rh !== null && r.rh <= maxRH));
+        const windOk = (maxWind === null || r.wind <= maxWind) && (maxGust === null || r.gust <= maxGust) && (!hasWindDir || permittedWindDirs.has(r.windDirSector));
+        const ventMissing = (minVent !== null && r.adiValue === null);
+        const minVentOk = (minVent === null || (r.adiValue !== null && r.adiValue >= minVent));
+
+        // Note: LVORI is intentionally non-blocking and never disqualifies isGo
+        r.isGo = hasAnyConstraint ? (tempOk && rhOk && windOk && minVentOk) : false;
+        r.tempOk = tempOk;
+        r.rhOk = rhOk;
+        r.windOk = windOk;
+        r.minVentOk = minVentOk;
+        r.ventMissing = ventMissing;
+        r.ventCat = getFloridaAdiCategory(r.adiValue, r.isDaytime);
+
+        let limiters = [];
+        if (!tempOk) limiters.push("Temp");
+        if (!rhOk) limiters.push("RH");
+        if (!windOk) limiters.push("Wind");
+        if (!minVentOk) limiters.push(ventMissing ? "ADI N/A" : "ADI");
+        r.limiters = limiters;
+        dayGroups[dayKey].push(r);
+      });
+
+      render7DayCards(dayGroups, hasAnyConstraint);
+      if (document.getElementById('matrix-container').style.display !== 'none') renderMatrixRows();
+    }
+
+    function render7DayCards(dayGroups, hasAnyConstraint) {
+      const container = document.getElementById('day-cards-grid');
+      container.innerHTML = '';
+      Object.keys(dayGroups).slice(0, 7).forEach((key, idx) => {
+        const records = dayGroups[key];
+        const firstTime = records[0].pTime;
+        const dayName = idx === 0 ? 'Today' : firstTime.toLocaleDateString([], { weekday: 'short' });
+        const dateStr = firstTime.toLocaleDateString([], { month: 'numeric', day: 'numeric' });
+        const inRxCount = records.filter(r => r.isGo).length;
+        const maxPoP = Math.max(...records.map(r => r.pop || 0));
+        const totalRain = records.reduce((sum, r) => sum + (r.rainIn || 0), 0);
+        const maxLvori = Math.max(...records.map(r => r.lvoriValue || 0));
+
+        let statusText = '', cardStateClass = '';
+        if (!hasAnyConstraint) statusText = 'NO RX SET';
+        else if (inRxCount > 0) { statusText = `${inRxCount}h IN-RX`; cardStateClass = 'card-pass'; }
+        else {
+          const dayRecs = records.filter(r => r.pTime.getHours() >= 10 && r.pTime.getHours() <= 17);
+          const counts = {};
+          (dayRecs.length ? dayRecs : records).forEach(r => (r.limiters || []).forEach(l => counts[l] = (counts[l] || 0) + 1));
+          const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+          if (sorted.length === 1 && sorted[0][0] === 'ADI N/A') { statusText = 'ADI DATA N/A'; cardStateClass = 'card-warn'; }
+          else if (sorted.length > 0) statusText = `OUT-OF-RX: ${sorted.slice(0, 2).map(e => e[0]).join(', ')}`;
+          else statusText = 'OUT-OF-RX';
+        }
+
+        const card = document.createElement('div');
+        card.className = `day-card ${cardStateClass} ${activeDayFilter === key ? 'selected' : ''}`;
+        card.onclick = () => selectDayFromCard(key);
+
+        const stormBadge = (totalRain >= 0.1 && maxPoP >= 40) ? `<div class="storm-badge">RAIN / STORM</div>` : '';
+        const lvoriSub = maxLvori >= 8 ? `<div class="lvori-sub">LVORI ${maxLvori} Caution</div>` : '';
+
+        card.innerHTML = `
+          ${stormBadge}
+          <div class="day-title">${dayName}</div>
+          <div class="day-date">${dateStr}</div>
+          <div class="status-pill">${statusText}</div>
+          <div class="day-stats"><div>${Math.min(...records.map(r => r.temp))}° to ${Math.max(...records.map(r => r.temp))}°F</div></div>
+          ${lvoriSub}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function selectDayFromCard(dayKey) {
+      activeDayFilter = dayKey;
+      const box = document.getElementById('matrix-container');
+      box.style.display = 'block';
+      document.getElementById('btnToggleHourly').innerText = 'Hide Hourly Breakdown';
+      reEvaluateAllData();
+      renderMatrixRows();
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function showAllHours() { activeDayFilter = null; reEvaluateAllData(); renderMatrixRows(); }
+
+    function renderMatrixRows() {
+      const tbody = document.getElementById('matrix-body');
+      tbody.innerHTML = '';
+      const minTemp = getNumOrNull('minTemp'), maxTemp = getNumOrNull('maxTemp');
+      const minRH = getNumOrNull('minRH'), maxRH = getNumOrNull('maxRH');
+      const maxWind = getNumOrNull('maxWind'), maxGust = getNumOrNull('maxGust');
+      const minVent = getNumOrNull('minVent');
+      const hasWindDir = permittedWindDirs.size > 0;
+      const hasAnyConstraint = (minTemp !== null || maxTemp !== null || minRH !== null || maxRH !== null || maxWind !== null || maxGust !== null || minVent !== null || hasWindDir);
+
+      let displayed = cachedHourlyRecords;
+      if (activeDayFilter) {
+        displayed = cachedHourlyRecords.filter(r => getLocalDayKey(r.pTime) === activeDayFilter);
+        const [y, m, d] = activeDayFilter.split('-');
+        document.getElementById('active-day-heading').innerText = `Hourly Breakdown: ${new Date(y, m - 1, d, 12).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}`;
+      } else {
+        document.getElementById('active-day-heading').innerText = 'Hourly Breakdown (All 7 Days)';
+      }
+
+      displayed.forEach(r => {
+        const tr = document.createElement('tr');
+        const weekday = r.pTime.toLocaleDateString([], { weekday: 'short' });
+        const month = String(r.pTime.getMonth() + 1).padStart(2, '0');
+        const day = String(r.pTime.getDate()).padStart(2, '0');
+        const time = r.pTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        let dateCls = '';
+        if (hasAnyConstraint) {
+          if (r.isGo) dateCls = 'cell-pass';
+          else if (r.ventMissing && r.tempOk && r.rhOk && r.windOk) dateCls = 'cell-warn';
+          else dateCls = 'cell-fail';
+        }
+        const tempCls = (minTemp !== null || maxTemp !== null) ? (r.tempOk ? 'cell-pass' : 'cell-fail') : '';
+        const rhCls = (minRH !== null || maxRH !== null) ? (r.rhOk ? 'cell-pass' : 'cell-fail') : '';
+        const windCls = (maxWind !== null || maxGust !== null || hasWindDir) ? (r.windOk ? 'cell-pass' : 'cell-fail') : '';
+
+        const ventDisplay = r.adiValue !== null ? `ADI ${r.adiValue}<br><span style="font-size:10px; opacity:0.85;">(${r.ventCat.text})</span>` : 'N/A';
+        let ventCls = r.ventCat.cls;
+        if (minVent !== null) ventCls = r.adiValue === null ? 'cell-warn' : (r.minVentOk ? 'cell-pass' : 'cell-fail');
+
+        let mHtml = `<div style="font-size:10.5px; color:#64748b;">${r.pop}%</div>`;
+        mHtml += r.rainIn >= 0.01 ? `<div style="color:#0284c7; font-weight:600;">${r.rainIn.toFixed(2)}" R</div>` : `<div style="color:#cbd5e1;">--</div>`;
+
+        tr.innerHTML = `
+          <td class="${dateCls}" style="border-right: 2px solid #cbd5e1;"><strong>${weekday} ${month}/${day}</strong><br>${time}</td>
+          <td class="${tempCls}">${r.temp}°F</td>
+          <td class="${rhCls}">${r.rh !== null ? r.rh + '%' : 'N/A'}</td>
+          <td class="${windCls}">${r.windDisplay}</td>
+          <td>${mHtml}</td>
+          <td>${r.tWindMph !== null ? r.tWindMph + ' mph' : 'N/A'}</td>
+          <td class="${ventCls}">${ventDisplay}</td>
+          <td>${getLvoriBadgeHtml(r.lvoriValue)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    /* Map Message Listener from index.html */
+    window.addEventListener('message', function(event) {
+      if (!event.data) return;
+      try {
+        const payload = (typeof event.data === 'string') ? JSON.parse(event.data) : event.data;
+        const geom = payload.geometry || payload.rings;
+        const attrs = payload.attributes || {};
+        const pName = sanitizeUnitName(attrs.UNIT_NAME || attrs.Name || attrs.name || payload.unit || payload.name);
+        if (pName) {
+          activeUnitLabel = pName;
+          document.getElementById('unit-title').innerText = activeUnitLabel;
+        }
+        if (payload.rings?.length) {
+          isUploadedUnit = false;
+          currentRings = payload.rings;
+          cachedCoords = calculateRingsCentroid(currentRings);
+          cachedHourlyRecords = [];
+          if (cachedCoords) document.getElementById('coordInput').value = `${cachedCoords.lat.toFixed(4)}, ${cachedCoords.lon.toFixed(4)}`;
+          runEvaluation(true);
+        } else if (geom && (geom.x !== undefined || geom.longitude !== undefined)) {
+          const pt = normalizePoint(geom.x || geom.longitude, geom.y || geom.latitude);
+          currentRings = null;
+          isUploadedUnit = false;
+          cachedHourlyRecords = [];
+          document.getElementById('coordInput').value = `${pt.lat.toFixed(4)}, ${pt.lon.toFixed(4)}`;
+          runEvaluation(true);
+        }
+      } catch (e) {}
+    });
+
+    /* PDF Export */
+    function openExportModal() { document.getElementById('exportModal').style.display = 'flex'; }
+    function closeExportModal() { document.getElementById('exportModal').style.display = 'none'; }
+    function generatePDF() {
+      const onlyInRx = document.getElementById('chkOnlyInRx').checked;
+      const show7Day = document.getElementById('chk7DaySummary').checked;
+      const showMatrix = document.getElementById('chkMatrix').checked;
+      const showRaws = document.getElementById('chkRaws').checked;
+      const showSatMap = document.getElementById('chkSatMap').checked;
+      const showTopoMap = document.getElementById('chkTopoMap').checked;
+      closeExportModal();
+
+      const printWin = window.open('', '_blank');
+      if (!printWin) { alert("Please allow pop-ups to print PDF."); return; }
+
+      const currentTitle = document.getElementById('unit-title').innerText;
+      const currentStatus = document.getElementById('status').innerText;
+      const kbdiVal = document.getElementById('kbdiInput').value.trim();
+      const kbdiSummary = kbdiVal ? `${kbdiVal} (${document.getElementById('kbdi-tier-label').innerText})` : 'Not entered';
+      const footerText = document.getElementById('agencyFooter').innerText;
+
+      const satUrl = `https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/export?bbox=${currentBboxStr}&bboxSR=4326&imageSR=4326&size=600,350&f=image`;
+      const topoUrl = `https://services.arcgisonline.com/arcgis/rest/services/World_Topo_Map/MapServer/export?bbox=${currentBboxStr}&bboxSR=4326&imageSR=4326&size=600,350&f=image`;
+      const svgOverlayHtml = document.getElementById('map-svg').outerHTML;
+
+      let sevenDayHtml = '';
+      if (show7Day) {
+        sevenDayHtml = `
+          <div class="sec">Drought Conditions & 7-Day Burn Window Outlook</div>
+          <div style="font-size:12px; margin-bottom:8px;">
+            <strong>KBDI Drought Index:</strong> ${kbdiSummary} &nbsp;|&nbsp;
+            <strong>7-Day Forecast Precip:</strong> ${document.getElementById('banner-forecast-precip').innerText}
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; margin-bottom:12px;">
+            ${document.getElementById('day-cards-grid').innerHTML}
+          </div>
+        `;
+      }
+
+      let matrixHtml = '';
+      if (showMatrix) {
+        const clone = document.getElementById('matrix').cloneNode(true);
+        if (onlyInRx) {
+          clone.querySelectorAll('tbody tr').forEach(r => { if (!r.cells[0]?.classList.contains('cell-pass')) r.remove(); });
+        }
+        matrixHtml = `<div class="sec">Hourly Forecast Evaluation Matrix</div>${clone.outerHTML}`;
+      }
+
+      printWin.document.open();
+      printWin.document.write(`
+        <!DOCTYPE html><html><head><title>Rx Weather Evaluation - ${currentTitle}</title>
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; color: #222; max-width: 800px; margin: 0 auto; font-size: 12px; }
+          h2 { margin: 0 0 4px 0; font-size: 19px; }
+          .meta { color: #555; margin-bottom: 12px; border-bottom: 2px solid #222; padding-bottom: 6px; }
+          .sec { font-size: 11px; font-weight: bold; text-transform: uppercase; border-bottom: 1px solid #444; padding-bottom: 3px; margin: 14px 0 8px 0; }
+          .day-card { border: 1px solid #ccc; border-radius: 4px; padding: 8px 4px; text-align: center; font-size: 10px; }
+          .card-pass { background: #eef8ee; border-color: #28a745; }
+          table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 14px; }
+          th, td { border: 1px solid #ccc; padding: 4px 5px; text-align: center; }
+          th { background: #f2f2f2; }
+          .cell-pass { background: #e2f4e6; font-weight: bold; }
+          .cell-fail { background: #fce8e8; }
+          .cell-warn { background: #fff9e6; }
+          .map-wrap { position: relative; width: 100%; max-width: 600px; margin: 10px auto; }
+          .map-wrap img { width: 100%; display: block; border: 1px solid #ccc; }
+          .map-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+          .footer { margin-top: 16px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 10.5px; color: #555; }
+        </style></head><body>
+          <h2>${currentTitle}</h2>
+          <div class="meta"><strong>${currentStatus}</strong> | Generated: ${new Date().toLocaleString()}</div>
+          ${sevenDayHtml}
+          ${showRaws && document.getElementById('raws-box').style.display !== 'none' ? document.getElementById('raws-box').outerHTML : ''}
+          ${matrixHtml}
+          ${showSatMap ? `<div class="sec">Satellite Preview</div><div class="map-wrap"><img src="${satUrl}">${svgOverlayHtml}</div>` : ''}
+          ${showTopoMap ? `<div class="sec">Topographic Preview</div><div class="map-wrap"><img src="${topoUrl}">${svgOverlayHtml}</div>` : ''}
+          <div class="footer">${footerText}</div>
+          <script>window.onload = function() { window.focus(); setTimeout(function() { window.print(); }, 350); };<\/script>
+        </body></html>
+      `);
+      printWin.document.close();
+    }
+
+    if (currentRings || parseSmartCoordinates(document.getElementById('coordInput').value)) {
+      runEvaluation(false);
+    }
+  </script>
+</body>
+</html>
