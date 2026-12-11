@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Multi-Unit Burn Window Scanner — Florida</title>
+  <meta name="author" content="Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit">
+  <script src="config.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      background: #f1f5f9;
+      color: #1e293b;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .card {
+      background: #ffffff;
+      padding: 18px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+    }
+    .area-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .area-bar select {
+      flex: 1;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #ffffff;
+      min-width: 140px;
+      cursor: pointer;
+    }
+    .area-bar select:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+    .section-header {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin: 16px 0 10px 0;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section-header span.hint { font-size: 10px; color: #64748b; font-weight: 500; text-transform: none; }
+    .rx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 10px; }
+    .rx-field { display: flex; flex-direction: column; font-size: 11.5px; font-weight: 500; color: #475569; position: relative; }
+    .rx-field input, .rx-field select {
+      padding: 7px 8px;
+      font-size: 13px;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      margin-top: 4px;
+      background: #ffffff;
+      box-sizing: border-box;
+    }
+    .custom-select-btn {
+      padding: 7px 8px;
+      font-size: 12.5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      margin-top: 4px;
+      background: #ffffff;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 31px;
+    }
+    .custom-dropdown-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 144px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+      z-index: 1000;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .wind-chk-item { display: flex; align-items: center; gap: 5px; font-size: 11.5px; cursor: pointer; padding: 3px 5px; }
+    .caution-banner {
+      display: none;
+      font-size: 11.5px;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      padding: 7px 10px;
+      border-radius: 5px;
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+    button {
+      background: #0078d4;
+      color: #ffffff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 5px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 14px;
+      width: 100%;
+    }
+    #scanBtn:disabled { background: #f1f5f9; color: #94a3b8; border: 1px solid #e2e8f0; cursor: not-allowed; }
+    button.export-btn { background: #198754; margin-top: 14px; }
+    button.export-btn:hover { background: #157347; }
+
+    .day-filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+    .day-chip { padding: 5px 12px; font-size: 11.5px; font-weight: 600; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 14px; cursor: pointer; width: auto !important; margin: 0 !important; }
+    .day-chip.active { background: #0078d4; color: #ffffff; border-color: #0078d4; }
+    .day-chip.has-win { border-color: #10b981; }
+    .day-chip.has-win.active { background: #10b981; border-color: #10b981; color: #ffffff; }
+
+    .unit-row { border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; background: #ffffff; cursor: pointer; }
+    .unit-row.in-rx { background: #f0fdf4; border-color: #86efac; }
+    .unit-name { font-weight: 600; font-size: 13px; color: #0f172a; }
+    .unit-meta { font-size: 11px; color: #64748b; margin-top: 3px; }
+    .unit-details { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #bbf7d0; font-size: 11.5px; }
+    .unit-row.expanded .unit-details { display: block; }
+    .detail-day-line { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 6px 8px; background: #ffffff; border: 1px solid #bbf7d0; border-radius: 5px; margin-bottom: 5px; }
+    .mini-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+    .mini-day { text-align: center; padding: 4px 2px; border-radius: 4px; background: #f8fafc; font-size: 10px; border: 1px solid #e2e8f0; color: #475569; }
+    .mini-day.pass { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 600; }
+
+    details.limiter-group { border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; background: #f8fafc; }
+    details.limiter-group summary { font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
+    .limiter-list { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px; }
+    .limiter-item { font-size: 11.5px; display: flex; justify-content: space-between; padding: 5px 8px; background: #ffffff; border-radius: 5px; border: 1px solid #e2e8f0; }
+
+    .map-controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
+    .map-btn-group { display: flex; gap: 6px; }
+    .map-toggle-btn { padding: 4px 10px; font-size: 12px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 5px; cursor: pointer; width: auto !important; margin: 0 !important; }
+    .map-toggle-btn.active { background: #0078d4; border-color: #0078d4; color: #ffffff; }
+    .map-container { position: relative; width: 100%; max-width: 600px; margin: 16px auto 0 auto; display: none; text-align: center; }
+    .map-container img { width: 100%; display: block; border: 1px solid #cbd5e1; border-radius: 6px; }
+    .map-container svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .legend-row { display: flex; gap: 14px; justify-content: center; font-size: 11px; color: #475569; margin-top: 8px; font-weight: 600; flex-wrap: wrap; }
+    .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h3 id="area-title" style="margin:0 0 3px 0; font-size:17px; color:#0f172a;">Multi-Unit Burn Window Scanner — Florida</h3>
+    <div id="status" style="font-size: 12px; color: #64748b; margin-bottom: 14px;">
+      Select a data source, agency, and district/refuge to scan planned burn units across Florida.
+    </div>
+
+    <div class="area-bar">
+      <select id="layerSourceSelect">
+        <option value="r8">USFS R8 Planned Units (Excl. Burn History)</option>
+        <option value="twig">TWIG Interagency Treatments (FL)</option>
+      </select>
+
+      <select id="agencySelect" onchange="handleAgencyChange()">
+        <option value="">-- Select Agency --</option>
+        <option value="USFS">Forest Service (Apalachicola, Ocala, Osceola)</option>
+        <option value="FWS">Fish & Wildlife Service (NWRs)</option>
+        <option value="NPS">National Park Service</option>
+        <option value="BIA">Bureau of Indian Affairs</option>
+      </select>
+
+      <select id="districtSelect" onchange="handleDistrictChange()" disabled>
+        <option value="">-- Select District / Unit --</option>
+      </select>
+    </div>
+
+    <div class="section-header">Prescription Thresholds (Lavdas ADI)</div>
+
+    <div class="rx-grid">
+      <div class="rx-field">Min Temp (°F)<input type="number" id="minTemp" placeholder="None"></div>
+      <div class="rx-field">Max Temp (°F)<input type="number" id="maxTemp" placeholder="None"></div>
+      <div class="rx-field">Min RH (%)<input type="number" id="minRH" placeholder="None"></div>
+      <div class="rx-field">Max RH (%)<input type="number" id="maxRH" placeholder="None"></div>
+      <div class="rx-field">Max Wind (mph)<input type="number" id="maxWind" placeholder="None"></div>
+      <div class="rx-field">Max Gust (mph)<input type="number" id="maxGust" placeholder="None"></div>
+
+      <div class="rx-field"><span>Min Dispersion (ADI)</span>
+        <select id="minVent" onchange="handleAdiSelectChange()">
+          <option value="">Any (None)</option>
+          <option value="6">Night Certified (ADI ≥6)</option>
+          <option value="8">Night Non-Cert (ADI ≥8)</option>
+          <option value="21">Poor–Fair+ (ADI ≥21)</option>
+          <option value="41">Good+ (ADI ≥41)</option>
+          <option value="61">Very Good+ (ADI ≥61)</option>
+          <option value="81">Excellent (ADI &gt; 80 • ctrl caution)</option>
+        </select>
+      </div>
+
+      <div class="rx-field" id="windField">
+        <span style="display:flex; justify-content:space-between; align-items:center;">
+          Wind Dir
+          <span id="windClearBtn" onclick="clearWindDirs(event)" style="cursor:pointer; color:#0078d4; font-size:10.5px; display:none;">Clear</span>
+        </span>
+        <div id="windSelectBtn" class="custom-select-btn" onclick="toggleWindMenu(event)">
+          <span id="windSelectLabel">Any Dir</span>
+        </div>
+        <div id="windMenu" class="custom-dropdown-menu" style="display:none;" onclick="event.stopPropagation()">
+          <label class="wind-chk-item"><input type="checkbox" value="N" onchange="handleWindDirChange()"> N</label>
+          <label class="wind-chk-item"><input type="checkbox" value="NE" onchange="handleWindDirChange()"> NE</label>
+          <label class="wind-chk-item"><input type="checkbox" value="E" onchange="handleWindDirChange()"> E</label>
+          <label class="wind-chk-item"><input type="checkbox" value="SE" onchange="handleWindDirChange()"> SE</label>
+          <label class="wind-chk-item"><input type="checkbox" value="S" onchange="handleWindDirChange()"> S</label>
+          <label class="wind-chk-item"><input type="checkbox" value="SW" onchange="handleWindDirChange()"> SW</label>
+          <label class="wind-chk-item"><input type="checkbox" value="W" onchange="handleWindDirChange()"> W</label>
+          <label class="wind-chk-item"><input type="checkbox" value="NW" onchange="handleWindDirChange()"> NW</label>
+        </div>
+      </div>
+    </div>
+
+    <div id="adi-80-caution" class="caution-banner">
+      <strong>Control Caution (ADI &gt; 80):</strong> Daytime ADI above 80 indicates rapid vertical mixing and potential spotting or holding issues.
+    </div>
+
+    <button id="scanBtn" onclick="handleScanButtonClick()" disabled>Select a District to Scan</button>
+  </div>
+
+  <!-- Results Dashboard Card -->
+  <div id="results-card" class="card" style="display:none;">
+    <div id="vent-unavailable-note" class="caution-banner" style="margin-top:0; margin-bottom:12px;"></div>
+    <div id="lvori-scan-note" class="caution-banner" style="margin-top:0; margin-bottom:12px; background:#ffedd5; border-color:#fdba74; color:#7c2d12;"></div>
+    <div class="day-filter-bar" id="day-filter-bar"></div>
+
+    <div class="section-header">
+      <span style="color:#16a34a;" id="inrx-heading">Windows Identified (0)</span>
+      <span class="hint">Click a unit to view passing ADI & LVORI details</span>
+    </div>
+    <div id="inrx-list"></div>
+
+    <div class="section-header" style="margin-top:20px;">
+      <span style="color:#64748b;" id="outrx-heading">Out of Prescription (0)</span>
+    </div>
+    <div id="outrx-list"></div>
+
+    <!-- Area Map Preview -->
+    <div id="map-preview" class="map-container">
+      <div class="map-controls-row">
+        <span style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Scanned Units Overview</span>
+        <div class="map-btn-group">
+          <button class="map-toggle-btn active" id="btnSat" onclick="setBasemap('sat')">Satellite</button>
+          <button class="map-toggle-btn" id="btnTopo" onclick="setBasemap('topo')">Topo</button>
+        </div>
+      </div>
+      <div style="position:relative; display:inline-block; width:100%;">
+        <img id="map-img" src="" alt="Scanned Area Preview">
+        <svg id="map-svg" viewBox="0 0 600 350" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:rgba(22,163,74,0.55); border:1px solid #16a34a;"></span>In-Rx Unit</span>
+        <span><span class="legend-dot" style="background:rgba(100,116,139,0.35); border:1px solid #64748b;"></span>Out-of-Rx Unit</span>
+        <span id="legBoundary" style="display:none;"><span class="legend-dot" style="background:transparent; border:1.5px solid #0078d4;"></span>District / Unit Boundary</span>
+      </div>
+    </div>
+
+    <button id="exportBtn" class="export-btn" onclick="exportSummaryPdf()">Print / Save Area Summary PDF</button>
+  </div>
+
+  <!-- AGENCY FOOTER & DISCLAIMER -->
+  <div id="agencyFooter" class="card" style="padding:12px 16px; margin-bottom:0; background:#f8fafc; font-size:11.5px; color:#475569; line-height:1.4;"></div>
+
+  <script>
+    const CFG = window.RX_TOOL_CONFIG || {
+      attribution: {
+        prefix: "Developed for situational awareness by the ",
+        orgName: "Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit",
+        orgUrl: "https://dfpc.colorado.gov/sections/wildland-fire-management",
+        partnerSuffix: " in collaboration with USFS Southern Region - Florida."
+      }
+    };
+
+    (function renderFooter() {
+      const a = CFG.attribution;
+      document.getElementById('agencyFooter').innerHTML =
+        `${a.prefix}<a href="${a.orgUrl}" target="_blank" rel="noopener noreferrer" style="color:#0078d4; font-weight:600; text-decoration:none;">${a.orgName}</a>${a.partnerSuffix}`;
+    })();
+
+    const R8_UNITS_URL = "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/Rx_Fire_Burn_Unit/FeatureServer/0";
+    const TWIG_UNITS_URL = "https://gis.reshapewildfire.org/arcgis/rest/services/Hosted/Treatment_Index_View/FeatureServer/0";
+    const FL_BBOX = [-87.63, 24.52, -80.03, 31.00];
+
+    const AGENCY_CONFIG = {
+      USFS: {
+        url: "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/Forest_Service_Ranger_Districts/FeatureServer/0",
+        nameField: "DISTRICTNAME"
+      },
+      FWS: {
+        url: "https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/National_Wildlife_Refuge_System_Boundaries/FeatureServer/0",
+        nameField: "ORGNAME"
+      },
+      NPS: {
+        url: "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer/2",
+        nameField: "UNIT_NAME"
+      },
+      BIA: {
+        url: "https://biamaps.geoplatform.gov/server/rest/services/DivLTR/BIA_AIAN_National_LAR/MapServer/0",
+        nameField: "LARName"
+      }
+    };
+
+    let activeAreaLabel = "Multi-Unit Burn Window Scanner — Florida";
+    let activeNameField = null;
+    let currentBoundaryRings = null;
+    let permittedWindDirs = new Set();
+    let scannedUnits = [];
+    let activeDayFilter = null;
+    let currentBasemap = 'sat';
+    let currentBboxStr = '';
+
+    function handleAdiSelectChange() {
+      const val = parseFloat(document.getElementById('minVent').value);
+      document.getElementById('adi-80-caution').style.display = (!isNaN(val) && val > 80) ? 'block' : 'none';
+      if (scannedUnits.length > 0) evaluateAllScannedUnits();
+    }
+
+    function jsonpGet(url) {
+      return new Promise((resolve, reject) => {
+        const cb = 'cb_' + Math.random().toString(36).slice(2);
+        const script = document.createElement('script');
+        script.src = `${url}${url.includes('?') ? '&' : '?'}callback=${cb}`;
+        window[cb] = data => { delete window[cb]; script.remove(); data?.error ? reject(new Error(data.error.message)) : resolve(data); };
+        script.onerror = () => { delete window[cb]; script.remove(); reject(new Error("Network or CORS block")); };
+        document.head.appendChild(script);
+      });
+    }
+
+    async function arcgisGet(url) {
+      const token = sessionStorage.getItem('rx_agol_token') || '';
+      const authedUrl = token ? `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : url;
+      try {
+        const res = await fetch(authedUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        return data;
+      } catch (e) {
+        return await jsonpGet(authedUrl);
+      }
+    }
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById('status');
+      el.style.display = msg ? 'block' : 'none';
+      el.style.color = isError ? '#b91c1c' : '#64748b';
+      el.innerText = msg;
+    }
+
+    async function handleAgencyChange() {
+      const agencySelect = document.getElementById('agencySelect');
+      const agency = agencySelect.value;
+      const agencyLabel = agency ? agencySelect.options[agencySelect.selectedIndex].text : '';
+      const distSelect = document.getElementById('districtSelect');
+      const scanBtn = document.getElementById('scanBtn');
+
+      distSelect.innerHTML = '<option value="">-- Select District / Unit --</option>';
+      distSelect.disabled = true;
+      scanBtn.disabled = true;
+      scanBtn.innerText = "Select a District to Scan";
+      currentBoundaryRings = null;
+      activeNameField = null;
+
+      if (!agency) {
+        setStatus("Select an agency and district/refuge to scan planned burn units in Florida.");
+        return;
+      }
+
+      const config = AGENCY_CONFIG[agency];
+      distSelect.innerHTML = '<option value="">Loading Florida districts...</option>';
+      setStatus(`Loading Florida ${agencyLabel} jurisdictions...`);
+
+      try {
+        const bbox = FL_BBOX.join(',');
+        const data = await arcgisGet(`${config.url}/query?where=1%3D1&outFields=*&returnGeometry=false&geometry=${bbox}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&resultRecordCount=1000&f=json`);
+        const features = data.features || [];
+        if (!features.length) throw new Error(`No ${agencyLabel} units found in Florida.`);
+
+        const sampleAttrs = features[0].attributes || {};
+        let field = config.nameField;
+        if (!(field in sampleAttrs)) {
+          const keys = Object.keys(sampleAttrs);
+          field = keys.find(k => k.toLowerCase() === config.nameField.toLowerCase()) || keys.find(k => /name/i.test(k));
+        }
+        activeNameField = field;
+
+        const uniqueNames = new Set();
+        features.forEach(f => {
+          const val = f.attributes?.[field];
+          if (val && String(val).trim() !== '' && String(val).toLowerCase() !== 'null') uniqueNames.add(String(val).trim());
+        });
+
+        distSelect.innerHTML = '<option value="">-- Select District / Unit --</option>';
+        Array.from(uniqueNames).sort((a, b) => a.localeCompare(b)).forEach(name => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          distSelect.appendChild(opt);
+        });
+
+        distSelect.disabled = false;
+        setStatus(`Loaded ${uniqueNames.size} Florida ${agencyLabel} units. Choose one above.`);
+      } catch (err) {
+        distSelect.innerHTML = '<option value="">No units available</option>';
+        setStatus(err.message, true);
+      }
+    }
+
+    function handleDistrictChange() {
+      const district = document.getElementById('districtSelect').value;
+      const scanBtn = document.getElementById('scanBtn');
+      currentBoundaryRings = null;
+      if (district) { scanBtn.disabled = false; scanBtn.innerText = `Scan Units in ${district}`; }
+      else { scanBtn.disabled = true; scanBtn.innerText = "Select a District to Scan"; }
+    }
+
+    ['minTemp', 'maxTemp', 'minRH', 'maxRH', 'maxWind', 'maxGust'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => { if (scannedUnits.length > 0) evaluateAllScannedUnits(); });
+    });
+
+    function toggleWindMenu(e) {
+      if (e) e.stopPropagation();
+      const m = document.getElementById('windMenu');
+      m.style.display = (m.style.display === 'none' || m.style.display === '') ? 'grid' : 'none';
+    }
+    function handleWindDirChange() {
+      permittedWindDirs.clear();
+      document.querySelectorAll('#windMenu input[type="checkbox"]').forEach(c => { if (c.checked) permittedWindDirs.add(c.value); });
+      updateWindSelectUI();
+      if (scannedUnits.length > 0) evaluateAllScannedUnits();
+    }
+    function clearWindDirs(e) {
+      if (e) e.stopPropagation();
+      permittedWindDirs.clear();
+      updateWindSelectUI();
+      if (scannedUnits.length > 0) evaluateAllScannedUnits();
+    }
+    function updateWindSelectUI() {
+      document.querySelectorAll('#windMenu input[type="checkbox"]').forEach(c => { c.checked = permittedWindDirs.has(c.value); });
+      const label = document.getElementById('windSelectLabel');
+      const clearBtn = document.getElementById('windClearBtn');
+      if (permittedWindDirs.size === 0) { label.innerText = 'Any Dir'; clearBtn.style.display = 'none'; }
+      else {
+        const arr = Array.from(permittedWindDirs);
+        label.innerText = arr.length <= 3 ? arr.join(',') : `${arr.length} Selected`;
+        clearBtn.style.display = 'inline';
+      }
+    }
+    document.addEventListener('click', (e) => {
+      const f = document.getElementById('windField');
+      if (f && !f.contains(e.target)) document.getElementById('windMenu').style.display = 'none';
+    });
+
+    function handleScanButtonClick() {
+      if (scannedUnits.length > 0 && currentBoundaryRings) evaluateAllScannedUnits();
+      else executeAreaScan();
+    }
+
+    async function queryBurnUnitsForBoundary(queryRings) {
+      const sourceChoice = document.getElementById('layerSourceSelect').value;
+      const targetUrl = sourceChoice === 'r8' ? R8_UNITS_URL : TWIG_UNITS_URL;
+      const token = sessionStorage.getItem('rx_agol_token') || '';
+
+      let whereClause = '1=1';
+      if (sourceChoice === 'r8') {
+        try {
+          const meta = await arcgisGet(`${R8_UNITS_URL}?f=json`);
+          const statusField = (meta.fields || []).find(f => /status|type|category|stage|phase/i.test(f.name));
+          if (statusField) {
+            whereClause = `${statusField.name} IS NULL OR UPPER(${statusField.name}) NOT LIKE '%HISTORY%'`;
+          }
+        } catch (e) {}
+      }
+
+      const params = {
+        where: whereClause,
+        outFields: '*',
+        geometry: JSON.stringify({ rings: queryRings, spatialReference: { wkid: 4326 } }),
+        geometryType: 'esriGeometryPolygon',
+        inSR: '4326',
+        spatialRel: 'esriSpatialRelIntersects',
+        returnGeometry: 'true',
+        maxAllowableOffset: '0.001',
+        outSR: '4326',
+        resultRecordCount: '500',
+        f: 'json'
+      };
+      if (token) params.token = token;
+
+      const res = await fetch(`${targetUrl}/query`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(params).toString()
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      return data.features || [];
+    }
+
+    async function executeAreaScan() {
+      const agencySelect = document.getElementById('agencySelect');
+      const agency = agencySelect.value;
+      const agencyLabel = agency ? agencySelect.options[agencySelect.selectedIndex].text : '';
+      const district = document.getElementById('districtSelect').value;
+      const scanBtn = document.getElementById('scanBtn');
+      if (!agency || !district) return;
+
+      scanBtn.disabled = true;
+      document.getElementById('results-card').style.display = 'none';
+
+      try {
+        if (!currentBoundaryRings) {
+          scanBtn.innerText = "Downloading District Boundary...";
+          setStatus(`Fetching ${agencyLabel} boundary for ${district}...`);
+          const config = AGENCY_CONFIG[agency];
+          const field = activeNameField || config.nameField;
+          const escDist = encodeURIComponent(district.replace(/'/g, "''"));
+          const bData = await arcgisGet(`${config.url}/query?where=${field}%3D'${escDist}'&geometry=${FL_BBOX.join(',')}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=${field}&returnGeometry=true&outSR=4326&f=json`);
+          if (!bData.features?.length) throw new Error(`No boundary polygon found for ${district}.`);
+          const mergedRings = [];
+          bData.features.forEach(f => { if (f.geometry?.rings) mergedRings.push(...f.geometry.rings); });
+          currentBoundaryRings = mergedRings;
+        }
+
+        activeAreaLabel = district;
+        document.getElementById('area-title').innerText = activeAreaLabel;
+        scanBtn.innerText = "Querying Burn Units...";
+        setStatus(`Finding planned burn units inside ${activeAreaLabel}...`);
+
+        let queryRings = simplifyRings(currentBoundaryRings, 0.003);
+        if (queryRings.reduce((s, r) => s + r.length, 0) > 300) queryRings = simplifyRings(currentBoundaryRings, 0.01);
+
+        let features = [];
+        try {
+          features = await queryBurnUnitsForBoundary(queryRings);
+        } catch (primaryErr) {
+          // Automatic fallback to TWIG if R8 requires AGOL token
+          if (document.getElementById('layerSourceSelect').value === 'r8') {
+            document.getElementById('layerSourceSelect').value = 'twig';
+            features = await queryBurnUnitsForBoundary(queryRings);
+          } else {
+            throw primaryErr;
+          }
+        }
+
+        if (!features.length) {
+          scannedUnits = [];
+          setStatus(`No planned burn units found inside ${activeAreaLabel}.`);
+          return;
+        }
+
+        const rawUnits = [];
+        const gridBuckets = {};
+        const seenUnits = new Map();
+
+        features.forEach((f, idx) => {
+          const attrs = f.attributes || {};
+          const geom = f.geometry || {};
+          const id = attrs.OBJECTID || attrs.objectid || (idx + 1);
+          const rawName = attrs.UNIT_NAME || attrs.Unit_Name || attrs.SUBUNIT || attrs.Name || attrs.name || attrs.TREATMENT_NAME;
+          const hasExplicitName = rawName && String(rawName).trim() !== '' && String(rawName).toLowerCase() !== 'null';
+          const name = hasExplicitName ? String(rawName).trim() : `Unit #${id}`;
+          const acres = Math.round(attrs.GIS_ACRES || attrs.ACRES || attrs.Acres || attrs.TREATMENT_ACRES || 0);
+
+          let centroid = geom.rings?.length ? calculateRingsCentroid(geom.rings) : (geom.x !== undefined ? { lon: geom.x, lat: geom.y } : null);
+          if (!centroid) return;
+
+          const cellKey = `${(Math.round(centroid.lat * 40) / 40).toFixed(4)},${(Math.round(centroid.lon * 30) / 30).toFixed(4)}`;
+          const dedupKey = hasExplicitName ? `${name.toLowerCase()}|${acres}|${cellKey}` : `${acres}|${centroid.lat.toFixed(4)}|${centroid.lon.toFixed(4)}`;
+          if (seenUnits.has(dedupKey)) return;
+
+          if (!gridBuckets[cellKey]) gridBuckets[cellKey] = { lat: centroid.lat, lon: centroid.lon, unitIndices: [] };
+          gridBuckets[cellKey].unitIndices.push(rawUnits.length);
+
+          const unitObj = { id, name, acres, lat: centroid.lat, lon: centroid.lon, rings: geom.rings ? [...geom.rings] : null, hourlyRecords: [] };
+          seenUnits.set(dedupKey, unitObj);
+          rawUnits.push(unitObj);
+        });
+
+        const bucketKeys = Object.keys(gridBuckets);
+        const gridCacheByUrl = {};
+        let completedCells = 0;
+
+        for (const key of bucketKeys) {
+          completedCells++;
+          scanBtn.innerText = `Fetching NWS Forecasts (${completedCells}/${bucketKeys.length})...`;
+          setStatus(`Checking forecasts for ${rawUnits.length} units across ${bucketKeys.length} NWS grid cells...`);
+          const b = gridBuckets[key];
+          try {
+            const ptRes = await fetch(`https://api.weather.gov/points/${b.lat.toFixed(4)},${b.lon.toFixed(4)}`);
+            if (!ptRes.ok) continue;
+            const ptData = await ptRes.json();
+            const gridUrl = ptData.properties.forecastGridData;
+            let weatherPayload = gridCacheByUrl[gridUrl];
+            if (!weatherPayload) {
+              const [fRes, gRes] = await Promise.all([fetch(ptData.properties.forecastHourly), fetch(gridUrl)]);
+              if (fRes.ok && gRes.ok) {
+                weatherPayload = parseNwsHourlyRecords(await fRes.json(), await gRes.json(), b.lat, b.lon);
+                gridCacheByUrl[gridUrl] = weatherPayload;
+              }
+            }
+            if (weatherPayload) {
+              b.unitIndices.forEach(uIdx => { rawUnits[uIdx].hourlyRecords = weatherPayload.map(rec => ({ ...rec })); });
+            }
+          } catch (e) {}
+          if (completedCells < bucketKeys.length) await new Promise(r => setTimeout(r, 90));
+        }
+
+        scannedUnits = rawUnits.filter(u => u.hourlyRecords.length > 0);
+        activeDayFilter = null;
+        if (!scannedUnits.length) { setStatus("Found units, but NWS grid data could not be retrieved.", true); return; }
+
+        setStatus('');
+        evaluateAllScannedUnits();
+        document.getElementById('results-card').style.display = 'block';
+        updateAreaMapPreview();
+      } catch (err) {
+        setStatus(`Scan Error: ${err.message}`, true);
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.innerText = `Update Scan for ${district}`;
+      }
+    }
+
+    function getSolarElevationDeg(dateObj, lat, lon) {
+      const startOfYear = new Date(Date.UTC(dateObj.getUTCFullYear(), 0, 1));
+      const dayOfYear = Math.floor((dateObj - startOfYear) / 86400000) + 1;
+      const utcHours = dateObj.getUTCHours() + (dateObj.getUTCMinutes() / 60);
+      const gamma = (2 * Math.PI / 365) * (dayOfYear - 1 + (utcHours - 12) / 24);
+      const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+      const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+      const trueSolarMin = (utcHours * 60 + eqTime + 4 * lon + 1440) % 1440;
+      const hourAngleDeg = (trueSolarMin / 4) < 0 ? (trueSolarMin / 4) + 180 : (trueSolarMin / 4) - 180;
+      const cosZenith = Math.sin(lat * Math.PI / 180) * Math.sin(decl) + Math.cos(lat * Math.PI / 180) * Math.cos(decl) * Math.cos(hourAngleDeg * Math.PI / 180);
+      return 90 - (Math.acos(Math.max(-1, Math.min(1, cosZenith))) * 180 / Math.PI);
+    }
+
+    function computeLavdasAdi(mHeightMeters, tWindKmh, surfaceWindMph, skyCoverPct, solarElevDeg) {
+      if (mHeightMeters === null || tWindKmh === null) return null;
+      const mixM = Math.max(50, mHeightMeters);
+      const uMs = Math.max(0.5, tWindKmh / 3.6);
+      const sfcMs = Math.max(0, (surfaceWindMph || 0) * 0.44704);
+      const cloud = (skyCoverPct !== null && !isNaN(skyCoverPct)) ? skyCoverPct : 30;
+      const isDay = solarElevDeg > 0;
+      let stab = 4;
+      if (isDay) {
+        let insolation = solarElevDeg > 60 ? 3 : (solarElevDeg <= 35 ? 1 : 2);
+        if (cloud >= 80) insolation = Math.max(1, insolation - 2);
+        else if (cloud >= 50) insolation = Math.max(1, insolation - 1);
+        if (sfcMs < 2) stab = insolation === 3 ? 1 : (insolation === 2 ? 1.5 : 2);
+        else if (sfcMs < 3) stab = insolation === 3 ? 1.5 : (insolation === 2 ? 2 : 3);
+        else if (sfcMs < 5) stab = insolation === 3 ? 2 : (insolation === 2 ? 2.5 : 3);
+        else if (sfcMs < 6) stab = insolation === 3 ? 3 : 4;
+      } else {
+        if (cloud >= 50) stab = sfcMs < 3 ? 5 : 4;
+        else stab = sfcMs < 2 ? 6 : (sfcMs < 3 ? 5.5 : (sfcMs < 5 ? 5 : 4));
+      }
+      return Math.max(1, Math.round((Math.pow(mixM, 0.85) * Math.pow(uMs, 0.75) * Math.pow(4 / stab, 1.35)) / 14.5));
+    }
+
+    function computeLvori(adi, rh) {
+      if (adi === null || rh === null || isNaN(adi) || isNaN(rh)) return null;
+      const rhScore = rh >= 95 ? 5 : (rh >= 90 ? 4 : (rh >= 80 ? 3 : (rh >= 70 ? 2 : 1)));
+      const adiScore = adi <= 3 ? 5 : (adi <= 6 ? 4 : (adi <= 12 ? 3 : (adi <= 20 ? 2 : 1)));
+      return Math.max(1, Math.min(10, rhScore + adiScore));
+    }
+
+    function parseNwsHourlyRecords(forecastData, gridData, lat, lon) {
+      const periods = forecastData.properties?.periods || [];
+      const mixingHeightVals = gridData.properties?.mixingHeight?.values || [];
+      const transportWindVals = gridData.properties?.transportWindSpeed?.values || [];
+      const dispersionVals = gridData.properties?.dispersionIndex?.values || gridData.properties?.atmosphericDispersionIndex?.values || [];
+      const lvoriVals = gridData.properties?.lowVisibilityOccurrenceRiskIndex?.values || [];
+      const skyCoverVals = gridData.properties?.skyCover?.values || [];
+
+      return periods.map(p => {
+        const pTime = new Date(p.startTime);
+        const temp = p.temperature;
+        const wind = parseInt(p.windSpeed);
+        const windDirSector = to8PointSector(p.windDirection || '');
+        const rh = p.relativeHumidity ? p.relativeHumidity.value : null;
+        const gust = p.windGust ? parseInt(p.windGust) : wind;
+
+        const mHeightMeters = getValueForTime(mixingHeightVals, pTime);
+        const tWindKmh = getValueForTime(transportWindVals, pTime);
+        const skyCover = getValueForTime(skyCoverVals, pTime);
+        const directNwsAdi = getValueForTime(dispersionVals, pTime);
+        const directNwsLvori = getValueForTime(lvoriVals, pTime);
+
+        const solarElevDeg = getSolarElevationDeg(pTime, lat, lon);
+        const isDaytime = solarElevDeg > 0;
+        const adiValue = (directNwsAdi !== null && !isNaN(directNwsAdi))
+          ? Math.round(directNwsAdi)
+          : computeLavdasAdi(mHeightMeters, tWindKmh, wind, skyCover, solarElevDeg);
+        const lvoriValue = (directNwsLvori !== null && !isNaN(directNwsLvori))
+          ? Math.round(directNwsLvori)
+          : computeLvori(adiValue, rh);
+
+        return { pTime, temp, wind, windDirSector, gust, rh, adiValue, lvoriValue, isDaytime };
+      });
+    }
+
+    function getNumOrNull(id) {
+      const val = document.getElementById(id).value.trim();
+      return (val !== "" && !isNaN(val)) ? parseFloat(val) : null;
+    }
+
+    function evaluateAllScannedUnits() {
+      const minTemp = getNumOrNull('minTemp'), maxTemp = getNumOrNull('maxTemp');
+      const minRH = getNumOrNull('minRH'), maxRH = getNumOrNull('maxRH');
+      const maxWind = getNumOrNull('maxWind'), maxGust = getNumOrNull('maxGust');
+      const minVent = getNumOrNull('minVent');
+      const hasWindDir = permittedWindDirs.size > 0;
+
+      const hasAnyConstraint = (minTemp !== null || maxTemp !== null || minRH !== null || maxRH !== null || maxWind !== null || maxGust !== null || minVent !== null || hasWindDir);
+      const globalDayTotals = {};
+      let missingVentUnitsCount = 0;
+      let highLvoriUnitsCount = 0;
+
+      scannedUnits.forEach(unit => {
+        const dayMap = {};
+        if (!unit.hourlyRecords.some(r => r.adiValue !== null)) missingVentUnitsCount++;
+        if (unit.hourlyRecords.some(r => r.lvoriValue !== null && r.lvoriValue >= 8)) highLvoriUnitsCount++;
+
+        unit.hourlyRecords.forEach(r => {
+          const dayKey = getLocalDayKey(r.pTime);
+          if (!dayMap[dayKey]) dayMap[dayKey] = { dayKey, dateObj: r.pTime, inRxHours: 0, passingRecs: [], limiters: {}, maxLvori: 0 };
+          if (r.lvoriValue && r.lvoriValue > dayMap[dayKey].maxLvori) dayMap[dayKey].maxLvori = r.lvoriValue;
+
+          const tempOk = (minTemp === null || r.temp >= minTemp) && (maxTemp === null || r.temp <= maxTemp);
+          const rhOk = (minRH === null || (r.rh !== null && r.rh >= minRH)) && (maxRH === null || (r.rh !== null && r.rh <= maxRH));
+          const windOk = (maxWind === null || r.wind <= maxWind) && (maxGust === null || r.gust <= maxGust) && (!hasWindDir || permittedWindDirs.has(r.windDirSector));
+          const minVentOk = (minVent === null || (r.adiValue !== null && r.adiValue >= minVent));
+
+          // Non-blocking LVORI: never disqualifies burn windows
+          const isGo = hasAnyConstraint ? (tempOk && rhOk && windOk && minVentOk) : false;
+          r.isGo = isGo;
+
+          if (isGo) {
+            dayMap[dayKey].inRxHours++;
+            dayMap[dayKey].passingRecs.push(r);
+          } else {
+            const hr = r.pTime.getHours();
+            if (hr >= 10 && hr <= 17) {
+              if (!tempOk) dayMap[dayKey].limiters["Temp"] = (dayMap[dayKey].limiters["Temp"] || 0) + 1;
+              if (!rhOk) dayMap[dayKey].limiters["RH"] = (dayMap[dayKey].limiters["RH"] || 0) + 1;
+              if (!windOk) dayMap[dayKey].limiters["Wind"] = (dayMap[dayKey].limiters["Wind"] || 0) + 1;
+              if (!minVentOk) {
+                const k = r.adiValue === null ? "ADI Data N/A" : "ADI";
+                dayMap[dayKey].limiters[k] = (dayMap[dayKey].limiters[k] || 0) + 1;
+              }
+            }
+          }
+        });
+
+        const daysList = Object.values(dayMap).slice(0, 7);
+        unit.daysList = daysList;
+        unit.totalInRxHours = daysList.reduce((s, d) => s + d.inRxHours, 0);
+        unit.qualifyingDays = daysList.filter(d => d.inRxHours > 0);
+        unit.isGo = activeDayFilter ? (dayMap[activeDayFilter]?.inRxHours > 0) : (unit.qualifyingDays.length > 0);
+
+        daysList.forEach((d, idx) => {
+          if (!globalDayTotals[d.dayKey]) {
+            const dName = idx === 0 ? 'Today' : d.dateObj.toLocaleDateString([], { weekday: 'short' });
+            const dNum = d.dateObj.toLocaleDateString([], { month: 'numeric', day: 'numeric' });
+            globalDayTotals[d.dayKey] = { dayKey: d.dayKey, label: `${dName} ${dNum}`, count: 0 };
+          }
+          if (d.inRxHours > 0) globalDayTotals[d.dayKey].count++;
+        });
+
+        const aggLimiters = {};
+        daysList.forEach(d => Object.entries(d.limiters).forEach(([k, v]) => aggLimiters[k] = (aggLimiters[k] || 0) + v));
+        const sortedLim = Object.entries(aggLimiters).sort((a, b) => b[1] - a[1]);
+        unit.primaryLimiter = sortedLim.length > 0 ? sortedLim[0][0] : "Out of Rx";
+      });
+
+      const ventNoteEl = document.getElementById('vent-unavailable-note');
+      if (missingVentUnitsCount > 0) {
+        ventNoteEl.style.display = 'block';
+        ventNoteEl.innerText = 'Local NWS office does not offer Mixing Height / Transport Wind forecast at this moment.';
+      } else ventNoteEl.style.display = 'none';
+
+      const lvoriNoteEl = document.getElementById('lvori-scan-note');
+      if (highLvoriUnitsCount > 0) {
+        lvoriNoteEl.style.display = 'block';
+        lvoriNoteEl.innerHTML = `<strong>Roadway Visibility / Super-Fog Caution (Non-Blocking):</strong> ${highLvoriUnitsCount} scanned unit(s) reach <strong>LVORI 8–10</strong> overnight/early morning. Windows are not disqualified.`;
+      } else lvoriNoteEl.style.display = 'none';
+
+      renderDashboard(globalDayTotals, hasAnyConstraint);
+      renderSvgPolygons();
+    }
+
+    function getFloridaAdiTierName(adi, isDay) {
+      if (isDay) {
+        if (adi <= 20) return 'Poor';
+        if (adi <= 40) return 'Poor–Fair';
+        if (adi <= 60) return 'Good';
+        if (adi <= 80) return 'Very Good';
+        return 'Excellent (Ctrl Caution)';
+      }
+      if (adi <= 2) return 'Poor';
+      if (adi <= 4) return 'Poor–Fair';
+      if (adi <= 7) return 'Good';
+      return 'Very Good';
+    }
+
+    function formatPassingSummary(recs) {
+      const hours = recs.map(r => r.pTime.getHours()).sort((a, b) => a - b);
+      const blocks = [];
+      let start = hours[0], prev = hours[0];
+      for (let i = 1; i <= hours.length; i++) {
+        if (i < hours.length && hours[i] === prev + 1) prev = hours[i];
+        else {
+          const fmt = h => (h % 24 === 0 ? '12 AM' : h === 12 ? '12 PM' : h > 12 ? `${h - 12} PM` : `${h} AM`);
+          blocks.push(`${fmt(start)}–${fmt(prev + 1)}`);
+          if (i < hours.length) { start = hours[i]; prev = hours[i]; }
+        }
+      }
+      const fmtRange = (min, max, s = '') => (min === max ? `${min}${s}` : `${min}–${max}${s}`);
+      const temps = recs.map(r => r.temp);
+      const rhs = recs.map(r => r.rh).filter(v => v !== null);
+      const winds = recs.map(r => r.wind);
+      const adiRecs = recs.filter(r => r.adiValue !== null);
+      const lvoriRecs = recs.filter(r => r.lvoriValue !== null);
+
+      let adiText = null;
+      if (adiRecs.length) {
+        const minRec = adiRecs.reduce((a, b) => (b.adiValue < a.adiValue ? b : a), adiRecs[0]);
+        const maxRec = adiRecs.reduce((a, b) => (b.adiValue > a.adiValue ? b : a), adiRecs[0]);
+        adiText = `ADI ${fmtRange(minRec.adiValue, maxRec.adiValue)} (${getFloridaAdiTierName(maxRec.adiValue, maxRec.isDaytime)})`;
+      }
+      const maxLvori = lvoriRecs.length ? Math.max(...lvoriRecs.map(r => r.lvoriValue)) : null;
+      const lvoriText = maxLvori !== null ? `Max LVORI ${maxLvori}/10` : null;
+
+      return {
+        timeText: blocks.join(', '),
+        metricsText: [
+          fmtRange(Math.min(...temps), Math.max(...temps), '°F'),
+          rhs.length ? `RH ${fmtRange(Math.min(...rhs), Math.max(...rhs), '%')}` : null,
+          `Wind ${fmtRange(Math.min(...winds), Math.max(...winds), ' mph')}`,
+          adiText,
+          lvoriText
+        ].filter(Boolean).join(' • ')
+      };
+    }
+
+    function renderDashboard(globalDayTotals, hasAnyConstraint) {
+      const inRxUnits = scannedUnits.filter(u => u.isGo).sort((a, b) => b.totalInRxHours - a.totalInRxHours);
+      const outRxUnits = scannedUnits.filter(u => !u.isGo);
+      const dayEntries = Object.values(globalDayTotals);
+
+      const filterBar = document.getElementById('day-filter-bar');
+      filterBar.innerHTML = '';
+      if (hasAnyConstraint && dayEntries.length > 0) {
+        const allBtn = document.createElement('button');
+        allBtn.className = `day-chip ${activeDayFilter === null ? 'active' : ''}`;
+        allBtn.innerText = 'All 7 Days';
+        allBtn.onclick = () => { activeDayFilter = null; evaluateAllScannedUnits(); };
+        filterBar.appendChild(allBtn);
+
+        dayEntries.forEach(d => {
+          const btn = document.createElement('button');
+          btn.className = `day-chip ${d.count > 0 ? 'has-win' : ''} ${activeDayFilter === d.dayKey ? 'active' : ''}`;
+          btn.innerText = `${d.label} (${d.count})`;
+          btn.onclick = () => { activeDayFilter = d.dayKey; evaluateAllScannedUnits(); };
+          filterBar.appendChild(btn);
+        });
+      }
+
+      document.getElementById('inrx-heading').innerText = `Windows Identified (${inRxUnits.length})`;
+      const inRxContainer = document.getElementById('inrx-list');
+      inRxContainer.innerHTML = '';
+
+      if (!hasAnyConstraint) {
+        inRxContainer.innerHTML = `<div style="font-size:12px; color:#64748b; padding:6px 0;">Enter at least one prescription threshold above to highlight burn windows.</div>`;
+      } else if (!inRxUnits.length) {
+        inRxContainer.innerHTML = `<div style="font-size:12px; color:#64748b; padding:6px 0;">No units meet all active thresholds for the selected window.</div>`;
+      } else {
+        inRxUnits.forEach(u => {
+          const visibleDays = activeDayFilter ? u.qualifyingDays.filter(d => d.dayKey === activeDayFilter) : u.qualifyingDays;
+          const dayBadges = visibleDays.map(d => `${d.dateObj.toLocaleDateString([], { weekday: 'short' })} (${d.inRxHours}h)`).join(', ');
+          const detailsHtml = visibleDays.map(d => {
+            const dLabel = d.dateObj.toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' });
+            const { timeText, metricsText } = formatPassingSummary(d.passingRecs);
+            return `<div class="detail-day-line"><span><strong>${dLabel}</strong> (${timeText})</span><span style="color:#475569;">${metricsText}</span></div>`;
+          }).join('');
+
+          const row = document.createElement('div');
+          row.className = 'unit-row in-rx';
+          row.onclick = () => row.classList.toggle('expanded');
+          row.innerHTML = `
+            <div>
+              <div class="unit-name">${u.name}</div>
+              <div class="unit-meta">${u.acres > 0 ? u.acres.toLocaleString() + ' acres • ' : ''}Windows: <strong>${dayBadges}</strong></div>
+            </div>
+            <div class="mini-days">
+              ${u.daysList.map((d, idx) => `<div class="mini-day ${d.inRxHours > 0 ? 'pass' : ''}"><div>${idx === 0 ? 'Today' : d.dateObj.toLocaleDateString([], { weekday: 'short' })}</div><div>${d.inRxHours > 0 ? d.inRxHours + 'h' : '--'}</div></div>`).join('')}
+            </div>
+            <div class="unit-details" onclick="event.stopPropagation()">${detailsHtml}</div>`;
+          inRxContainer.appendChild(row);
+        });
+      }
+
+      document.getElementById('outrx-heading').innerText = `Out of Prescription (${outRxUnits.length})`;
+      const outRxContainer = document.getElementById('outrx-list');
+      outRxContainer.innerHTML = '';
+
+      if (!hasAnyConstraint) {
+        outRxContainer.innerHTML = `<div style="font-size:12px; color:#64748b;">${scannedUnits.length} units loaded and ready to evaluate.</div>`;
+      } else if (outRxUnits.length > 0) {
+        const grouped = {};
+        outRxUnits.forEach(u => { const key = u.primaryLimiter || 'Other'; if (!grouped[key]) grouped[key] = []; grouped[key].push(u); });
+        Object.entries(grouped).sort((a, b) => b[1].length - a[1].length).forEach(([limiter, units]) => {
+          const det = document.createElement('details');
+          det.className = 'limiter-group';
+          det.innerHTML = `<summary>Limited by ${limiter} (${units.length} unit${units.length === 1 ? '' : 's'})</summary>
+            <div class="limiter-list">${units.map(u => `<div class="limiter-item"><span><strong>${u.name}</strong>${u.acres > 0 ? ' (' + u.acres.toLocaleString() + ' ac)' : ''}</span><span style="color:#64748b;">${u.lat.toFixed(2)}, ${u.lon.toFixed(2)}</span></div>`).join('')}</div>`;
+          outRxContainer.appendChild(det);
+        });
+      }
+    }
+
+    function setBasemap(type) {
+      currentBasemap = type;
+      document.getElementById('btnSat').classList.toggle('active', type === 'sat');
+      document.getElementById('btnTopo').classList.toggle('active', type === 'topo');
+      updateAreaMapPreview();
+    }
+    function updateAreaMapPreview() {
+      if (!scannedUnits.length) return;
+      let lons = [], lats = [];
+      scannedUnits.forEach(u => {
+        if (u.rings?.length) u.rings.forEach(r => r.forEach(pt => { lons.push(pt[0]); lats.push(pt[1]); }));
+        else { lons.push(u.lon); lats.push(u.lat); }
+      });
+      if (currentBoundaryRings?.length) currentBoundaryRings.forEach(r => r.forEach(pt => { lons.push(pt[0]); lats.push(pt[1]); }));
+      const minLon = Math.min(...lons), maxLon = Math.max(...lons), minLat = Math.min(...lats), maxLat = Math.max(...lats);
+      const lonPad = ((maxLon - minLon) || 0.05) * 0.12, latPad = ((maxLat - minLat) || 0.05) * 0.12;
+      currentBboxStr = `${(minLon - lonPad).toFixed(5)},${(minLat - latPad).toFixed(5)},${(maxLon + lonPad).toFixed(5)},${(maxLat + latPad).toFixed(5)}`;
+      document.getElementById('map-img').src = currentBasemap === 'sat'
+        ? `https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/export?bbox=${currentBboxStr}&bboxSR=4326&imageSR=4326&size=600,350&f=image`
+        : `https://services.arcgisonline.com/arcgis/rest/services/World_Topo_Map/MapServer/export?bbox=${currentBboxStr}&bboxSR=4326&imageSR=4326&size=600,350&f=image`;
+      document.getElementById('map-preview').style.display = 'block';
+      document.getElementById('legBoundary').style.display = currentBoundaryRings ? 'inline' : 'none';
+      renderSvgPolygons();
+    }
+    function renderSvgPolygons() {
+      if (!currentBboxStr || !scannedUnits.length) return;
+      const [minLon, minLat, maxLon, maxLat] = currentBboxStr.split(',').map(parseFloat);
+      const svg = document.getElementById('map-svg');
+      let html = '';
+      if (currentBoundaryRings?.length) {
+        let bd = '';
+        currentBoundaryRings.forEach(ring => {
+          ring.forEach((pt, idx) => {
+            const x = (((pt[0] - minLon) / (maxLon - minLon)) * 600).toFixed(1);
+            const y = ((1 - (pt[1] - minLat) / (maxLat - minLat)) * 350).toFixed(1);
+            bd += (idx === 0 ? `M ${x} ${y} ` : `L ${x} ${y} `);
+          });
+          bd += 'Z ';
+        });
+        html += `<path d="${bd}" fill="none" stroke="#0078d4" stroke-width="2" stroke-dasharray="5,3" />`;
+      }
+      scannedUnits.forEach(u => {
+        const fill = u.isGo ? 'rgba(22, 163, 74, 0.55)' : 'rgba(100, 116, 139, 0.35)';
+        const stroke = u.isGo ? '#16a34a' : '#64748b';
+        if (u.rings?.length) {
+          let d = '';
+          u.rings.forEach(ring => {
+            ring.forEach((pt, idx) => {
+              const x = (((pt[0] - minLon) / (maxLon - minLon)) * 600).toFixed(1);
+              const y = ((1 - (pt[1] - minLat) / (maxLat - minLat)) * 350).toFixed(1);
+              d += (idx === 0 ? `M ${x} ${y} ` : `L ${x} ${y} `);
+            });
+            d += 'Z ';
+          });
+          html += `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" />`;
+        } else {
+          const cx = (((u.lon - minLon) / (maxLon - minLon)) * 600).toFixed(1);
+          const cy = ((1 - (u.lat - minLat) / (maxLat - minLat)) * 350).toFixed(1);
+          html += `<circle cx="${cx}" cy="${cy}" r="5" fill="${stroke}" stroke="#ffffff" stroke-width="1.5" />`;
+        }
+      });
+      svg.innerHTML = html;
+    }
+
+    function simplifyRings(wgsRings, tolerance = 0.003) {
+      function sqSegDist(p, p1, p2) {
+        let x = p1[0], y = p1[1], dx = p2[0] - x, dy = p2[1] - y;
+        if (dx !== 0 || dy !== 0) {
+          const t = ((p[0] - x) * dx + (p[1] - y) * dy) / (dx * dx + dy * dy);
+          if (t > 1) { x = p2[0]; y = p2[1]; } else if (t > 0) { x += dx * t; y += dy * t; }
+        }
+        return Math.pow(p[0] - x, 2) + Math.pow(p[1] - y, 2);
+      }
+      function dp(pts, sqTol) {
+        if (pts.length <= 4) return pts;
+        const markers = new Uint8Array(pts.length), stack = [[0, pts.length - 1]];
+        markers[0] = markers[pts.length - 1] = 1;
+        while (stack.length) {
+          const [f, l] = stack.pop();
+          let maxSqDist = 0, index = 0;
+          for (let i = f + 1; i < l; i++) {
+            const sq = sqSegDist(pts[i], pts[f], pts[l]);
+            if (sq > maxSqDist) { index = i; maxSqDist = sq; }
+          }
+          if (maxSqDist > sqTol) { markers[index] = 1; stack.push([f, index], [index, l]); }
+        }
+        return pts.filter((_, i) => markers[i]).map(pt => [Number(pt[0].toFixed(5)), Number(pt[1].toFixed(5))]);
+      }
+      return wgsRings.map(r => dp(r, tolerance * tolerance));
+    }
+    function calculateRingsCentroid(wgsRings) {
+      let sumLat = 0, sumLon = 0, count = 0;
+      wgsRings.forEach(ring => ring.forEach(pt => { sumLon += pt[0]; sumLat += pt[1]; count++; }));
+      return count ? { lat: sumLat / count, lon: sumLon / count } : null;
+    }
+    function getLocalDayKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function to8PointSector(dirStr) {
+      const d = (dirStr || '').toUpperCase();
+      if (['N', 'NNE', 'NNW'].includes(d)) return 'N';
+      if (['NE', 'ENE'].includes(d)) return 'NE';
+      if (['E', 'ESE'].includes(d)) return 'E';
+      if (['SE', 'SSE'].includes(d)) return 'SE';
+      if (['S', 'SSW'].includes(d)) return 'S';
+      if (['SW', 'WSW'].includes(d)) return 'SW';
+      if (['W', 'WNW'].includes(d)) return 'W';
+      if (['NW', 'WNW'].includes(d)) return 'NW';
+      return d;
+    }
+    function parseIsoDurationHours(durationStr) {
+      if (!durationStr) return 1;
+      const match = durationStr.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/);
+      if (!match) return 1;
+      const total = (parseInt(match[1] || '0', 10) * 24) + parseInt(match[2] || '0', 10) + (parseInt(match[3] || '0', 10) / 60);
+      return total > 0 ? total : 1;
+    }
+    function getValueForTime(valuesArray, targetTime) {
+      if (!valuesArray?.length) return null;
+      const targetMs = targetTime.getTime();
+      for (const item of valuesArray) {
+        const [timeStr, durationStr] = item.validTime.split('/');
+        const startMs = new Date(timeStr).getTime();
+        if (targetMs >= startMs && targetMs < (startMs + parseIsoDurationHours(durationStr) * 3600000)) return item.value;
+      }
+      return null;
+    }
+
+    function exportSummaryPdf() {
+      const printWin = window.open('', '_blank');
+      if (!printWin) { alert("Please allow pop-ups."); return; }
+      const inRxUnits = scannedUnits.filter(u => u.isGo).sort((a, b) => b.totalInRxHours - a.totalInRxHours);
+      const mapUrl = `https://services.arcgisonline.com/arcgis/rest/services/World_Topo_Map/MapServer/export?bbox=${currentBboxStr}&bboxSR=4326&imageSR=4326&size=600,350&f=image`;
+      const svgHtml = document.getElementById('map-svg').outerHTML;
+      const footerText = document.getElementById('agencyFooter').innerText;
+
+      const rowsHtml = inRxUnits.length
+        ? inRxUnits.map(u => {
+            const totalHrs = u.qualifyingDays.reduce((s, d) => s + d.inRxHours, 0);
+            const daysText = u.qualifyingDays.map(d => `${d.dateObj.toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' })} (${d.inRxHours}h)`).join(', ');
+            return `<tr><td><strong>${u.name}</strong></td><td>${u.acres > 0 ? u.acres.toLocaleString() : '--'}</td><td>${daysText}</td><td>${totalHrs} hrs</td></tr>`;
+          }).join('')
+        : `<tr><td colspan="4" style="padding:14px; color:#64748b; font-style:italic;">No units met criteria.</td></tr>`;
+
+      printWin.document.open();
+      printWin.document.write(`
+        <!DOCTYPE html><html><head><title>Area Burn Window Summary - ${activeAreaLabel}</title>
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; color: #1e293b; max-width: 800px; margin: 0 auto; font-size: 13px; }
+          h2 { margin: 0 0 4px 0; font-size: 20px; }
+          .meta { font-size: 12px; color: #475569; margin-bottom: 14px; border-bottom: 2px solid #1e293b; padding-bottom: 6px; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 12px; }
+          th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+          th { background: #f8fafc; }
+          .map-wrap { position: relative; width: 100%; max-width: 600px; margin: 12px auto; }
+          .map-wrap img { width: 100%; display: block; border: 1px solid #cbd5e1; }
+          .map-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+          .footer { margin-top: 16px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 10.5px; color: #555; }
+        </style></head><body>
+          <h2>${activeAreaLabel} — Florida Burn Window Scan</h2>
+          <div class="meta">Units Scanned: ${scannedUnits.length} | Units In-Rx: ${inRxUnits.length} | Generated: ${new Date().toLocaleString()}</div>
+          <table><thead><tr><th>Unit Name</th><th>Acres</th><th>Qualifying Burn Days</th><th>Total Rx Hours</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+          <div class="map-wrap"><img src="${mapUrl}">${svgHtml}</div>
+          <div class="footer">${footerText}</div>
+          <script>window.onload = function() { window.focus(); setTimeout(function() { window.print(); }, 400); };<\/script>
+        </body></html>
+      `);
+      printWin.document.close();
+    }
+  </script>
+</body>
+</html>
