@@ -55,12 +55,10 @@ window.RX_TOOL_CONFIG = {
   // Florida Forest Service KBDI Reference Link
   kbdiReferenceUrl: "https://weather.fdacs.gov/KBDI/",
 
-  // Agency Attribution & Disclaimer
+// Agency Attribution & Disclaimer
   attribution: {
-    text: "Tool created for situational awareness only by the Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit.",
+    prefix: "Developed for situational awareness by the ",
     orgName: "Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit",
     orgUrl: "https://dfpc.colorado.gov/sections/wildland-fire-management",
-    contactName: "Eloise Morgan-Armour",
-    contactEmail: "eloise.armour@state.co.us"
-  }
-};
+    partnerSuffix: " in collaboration with USFS Southern Region - Florida."
+  }};
