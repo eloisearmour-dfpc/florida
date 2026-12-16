@@ -483,10 +483,10 @@
             <th>Temp</th>
             <th>RH</th>
             <th>20ft Wind</th>
-            <th>Sky / Precip</th>
+            <th>Clouds / Precip</th>
             <th>Trans. Wind</th>
             <th>Dispersion (ADI)</th>
-            <th>LVORI (Info)</th>
+            <th>LVORI</th>
           </tr>
         </thead>
         <tbody id="matrix-body"></tbody>
@@ -1325,9 +1325,9 @@
         let ventCls = r.ventCat.cls;
         if (minVent !== null) ventCls = r.adiValue === null ? 'cell-warn' : (r.minVentOk ? 'cell-pass' : 'cell-fail');
 
-        const skyText = r.skyCover !== null ? `${r.skyCover}% Sky` : '--';
-        const rainText = r.rainIn >= 0.01 ? `<span style="color:#0284c7; font-weight:600;">${r.rainIn.toFixed(2)}" R</span>` : `${r.pop}% PoP`;
-
+        const skyText = r.skyCover !== null ? `${r.skyCover}% Clouds` : '--';
+        const rainText = r.rainIn >= 0.01 ? `<span style="color:#0284c7; font-weight:600;">${r.rainIn.toFixed(2)}" R</span>` : `${r.pop}% Precip`;
+        
         tr.innerHTML = `
           <td class="${dateCls}" style="border-right: 2px solid #cbd5e1;"><strong>${weekday} ${month}/${day}</strong><br>${time}</td>
           <td class="${tempCls}">${r.temp}°F</td>
