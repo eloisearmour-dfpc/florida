@@ -141,7 +141,7 @@
       padding: 7px 10px;
       border-radius: 5px;
       margin-top: 10px;
-      line-height: 1.4;
+      line-height: 1.45;
     }
     button {
       background: #0078d4;
@@ -202,19 +202,19 @@
 
     <div class="area-bar">
       <select id="stateSelect" onchange="handleStateChange()">
+        <option value="AL">Alabama</option>
+        <option value="AR">Arkansas</option>
         <option value="FL" selected>Florida</option>
         <option value="GA">Georgia</option>
-        <option value="AL">Alabama</option>
-        <option value="MS">Mississippi</option>
-        <option value="LA">Louisiana</option>
-        <option value="TX">Texas</option>
-        <option value="AR">Arkansas</option>
-        <option value="OK">Oklahoma</option>
-        <option value="TN">Tennessee</option>
-        <option value="NC">North Carolina</option>
-        <option value="SC">South Carolina</option>
-        <option value="VA">Virginia</option>
         <option value="KY">Kentucky</option>
+        <option value="LA">Louisiana</option>
+        <option value="MS">Mississippi</option>
+        <option value="NC">North Carolina</option>
+        <option value="OK">Oklahoma</option>
+        <option value="SC">South Carolina</option>
+        <option value="TN">Tennessee</option>
+        <option value="TX">Texas</option>
+        <option value="VA">Virginia</option>
       </select>
 
       <select id="layerSourceSelect">
@@ -346,7 +346,7 @@
         prefix: "Developed for situational awareness by the ",
         orgName: "Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit",
         orgUrl: "https://dfpc.colorado.gov/sections/wildland-fire-management",
-        partnerSuffix: " in collaboration with USFS Southern Region - Florida."
+        partnerSuffix: " in collaboration with USFS Southern Region (Region 8)."
       }
     };
 
@@ -360,19 +360,19 @@
     const TWIG_UNITS_URL = "https://gis.reshapewildfire.org/arcgis/rest/services/Hosted/Treatment_Index_View/FeatureServer/0";
 
     const R8_STATE_BBOXES = {
+      AL: ["Alabama", [-88.47, 30.22, -84.89, 35.01]],
+      AR: ["Arkansas", [-94.62, 33.00, -89.64, 36.50]],
       FL: ["Florida", [-87.63, 24.52, -80.03, 31.00]],
       GA: ["Georgia", [-85.61, 30.36, -80.84, 35.00]],
-      AL: ["Alabama", [-88.47, 30.22, -84.89, 35.01]],
-      MS: ["Mississippi", [-91.66, 30.17, -88.10, 35.00]],
+      KY: ["Kentucky", [-89.57, 36.50, -81.96, 39.15]],
       LA: ["Louisiana", [-94.04, 28.93, -88.82, 33.02]],
-      TX: ["Texas", [-106.65, 25.84, -93.51, 36.50]],
-      AR: ["Arkansas", [-94.62, 33.00, -89.64, 36.50]],
-      OK: ["Oklahoma", [-103.00, 33.62, -94.43, 37.00]],
-      TN: ["Tennessee", [-90.31, 34.98, -81.65, 36.68]],
+      MS: ["Mississippi", [-91.66, 30.17, -88.10, 35.00]],
       NC: ["North Carolina", [-84.32, 33.84, -75.46, 36.59]],
+      OK: ["Oklahoma", [-103.00, 33.62, -94.43, 37.00]],
       SC: ["South Carolina", [-83.35, 32.03, -78.54, 35.22]],
-      VA: ["Virginia", [-83.68, 36.54, -75.24, 39.47]],
-      KY: ["Kentucky", [-89.57, 36.50, -81.96, 39.15]]
+      TN: ["Tennessee", [-90.31, 34.98, -81.65, 36.68]],
+      TX: ["Texas", [-106.65, 25.84, -93.51, 36.50]],
+      VA: ["Virginia", [-83.68, 36.54, -75.24, 39.47]]
     };
 
     const AGENCY_CONFIG = {
@@ -604,7 +604,6 @@
         scanBtn.disabled = false;
         scanBtn.innerText = `Scan ${esriFeatures.length} Uploaded Units`;
 
-        // Broadcast polygons to parent Leaflet map for immediate visualization
         const previewUnits = esriFeatures.map((f, idx) => ({
           name: f.attributes.UNIT_NAME || f.attributes.Name || f.attributes.name || `Unit #${idx + 1}`,
           acres: Math.round(f.attributes.GIS_ACRES || f.attributes.ACRES || f.attributes.acres || 0),
@@ -1005,14 +1004,14 @@
       const sfNoteEl = document.getElementById('superfog-scan-note');
       if (superFogUnitsCount > 0) {
         sfNoteEl.style.display = 'block';
-        sfNoteEl.innerHTML = `<strong>Informational Super-Fog Notice:</strong> ${superFogUnitsCount} scanned unit(s) match overnight Super-Fog conditions (RH ≥ 90%, light wind, clear sky, Night LVORI ≥ 8). Check <a href="${CFG.superFogUrl || 'https://superfog.rxsmoke.org/'}" target="_blank" rel="noopener noreferrer" style="color:#0078d4; font-weight:700;">superfog.rxsmoke.org ↗</a> before ignition.`;
+        sfNoteEl.innerHTML = `<strong>Informational Super-Fog Notice:</strong> ${superFogUnitsCount} scanned unit(s) match overnight Super-Fog screening thresholds (RH ≥ 90%, light winds ≤ 6 mph, clear/mostly clear skies, Night LVORI ≥ 8). Consider running the <a href="${CFG.superFogUrl || 'https://superfog.rxsmoke.org/'}" target="_blank" rel="noopener noreferrer" style="color:#0078d4; font-weight:700;">USFS Super-Fog Model (superfog.rxsmoke.org) ↗</a> to evaluate potential roadway visibility impacts.`;
       } else sfNoteEl.style.display = 'none';
 
       renderDashboard(globalDayTotals, hasAnyConstraint);
       renderSvgPolygons();
     }
 
-    function getFloridaAdiTierName(adi, isDay) {
+    function getAdiTierName(adi, isDay) {
       if (isDay) {
         if (adi <= 20) return 'Poor';
         if (adi <= 40) return 'Poor–Fair';
@@ -1048,7 +1047,7 @@
       if (adiRecs.length) {
         const minRec = adiRecs.reduce((a, b) => (b.adiValue < a.adiValue ? b : a), adiRecs[0]);
         const maxRec = adiRecs.reduce((a, b) => (b.adiValue > a.adiValue ? b : a), adiRecs[0]);
-        adiText = `ADI ${fmtRange(minRec.adiValue, maxRec.adiValue)} (${getFloridaAdiTierName(maxRec.adiValue, maxRec.isDaytime)})`;
+        adiText = `ADI ${fmtRange(minRec.adiValue, maxRec.adiValue)} (${getAdiTierName(maxRec.adiValue, maxRec.isDaytime)})`;
       }
 
       return {
@@ -1133,7 +1132,7 @@
           const det = document.createElement('details');
           det.className = 'limiter-group';
           det.innerHTML = `<summary>Limited by ${limiter} (${units.length} unit${units.length === 1 ? '' : 's'})</summary>
-            <div class="limiter-list">${units.map(u => `<div class="limiter-item"><span><strong>${u.name}</strong>${u.acres > 0 ? ' (' + u.acres.toLocaleString() + ' ac)' : ''}</span><span style="color:#64748b;">Night LVORI: ${u.peakNightLvori ?? '--'}/10</span></div>`).join('')}</div>`;
+            <div class="limiter-list">${units.map(u => `<div class="limiter-item"><span><strong>${u.name}</strong>${u.acres > 0 ? ' (' + u.acres.toLocaleString() + ' ac)' : ''}</span><span style="color:#64748b;">Peak Night LVORI: ${u.peakNightLvori ?? '--'}/10</span></div>`).join('')}</div>`;
           outRxContainer.appendChild(det);
         });
       }
