@@ -437,7 +437,7 @@
           <span class="g-label">KBDI Drought Index:</span>
           <input type="number" id="kbdiInput" class="kbdi-input" min="0" max="800" placeholder="0–800" oninput="updateKbdiBadge()">
           <span class="g-val" id="kbdi-tier-label" style="font-size:12px; color:#475569;">Enter local KBDI</span>
-          <a class="kbdi-link" href="https://weather.fdacs.gov/KBDI/" target="_blank" rel="noopener noreferrer">(FL KBDI Map ↗)</a>
+          <a class="kbdi-link" href="https://www.wfas.net/index.php/keetch-byram-index-moisture--drought-49" target="_blank" rel="noopener noreferrer">(WFAS KBDI Map ↗)</a>
         </div>
         <div class="ground-stat">
           <span class="g-label">7-Day Forecast Precip:</span>
@@ -555,7 +555,7 @@
         prefix: "Developed for situational awareness by the ",
         orgName: "Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit",
         orgUrl: "https://dfpc.colorado.gov/sections/wildland-fire-management",
-        partnerSuffix: " in collaboration with USFS Southern Region - Florida."
+        partnerSuffix: " in collaboration with USFS Southern Region (Region 8)."
       }
     };
 
@@ -906,7 +906,7 @@
       return `<span class="lvori-pill lvori-low">${lvori}/10</span>`;
     }
 
-    function getFloridaAdiCategory(adi, isDay) {
+    function getAdiCategory(adi, isDay) {
       if (adi === null || isNaN(adi)) return { text: 'N/A', cls: '' };
       if (isDay) {
         if (adi <= 20) return { text: 'POOR (0-20)', cls: 'cell-fail' };
@@ -1166,10 +1166,8 @@
       const superFogHours = cachedHourlyRecords.filter(r => isSuperFogCondition(r));
       const superFogEl = document.getElementById('superfog-alert-note');
       if (superFogHours.length > 0) {
-        const sample = superFogHours[0];
-        const sampleTime = sample.pTime.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
         superFogEl.style.display = 'block';
-        superFogEl.innerHTML = `<strong>Super-Fog Weather Match (${superFogHours.length} overnight hr(s), e.g. ${sampleTime}):</strong> Forecast shows RH ≥ 90%, light winds (≤ 6 mph), clear/mostly clear skies, and Night LVORI ≥ 8. Run the <a href="${CFG.superFogUrl || 'https://superfog.rxsmoke.org/'}" target="_blank" rel="noopener noreferrer">USFS Super-Fog Model (superfog.rxsmoke.org) ↗</a> to check roadway visibility risk.`;
+        superFogEl.innerHTML = `<strong>Super-Fog Weather Match (${superFogHours.length} overnight hr(s)):</strong> Overnight forecast conditions match Super-Fog screening thresholds (RH ≥ 90%, light winds ≤ 6 mph, clear/mostly clear skies, and Night LVORI ≥ 8). Consider running the <a href="${CFG.superFogUrl || 'https://superfog.rxsmoke.org/'}" target="_blank" rel="noopener noreferrer">USFS Super-Fog Model (superfog.rxsmoke.org) ↗</a> to evaluate potential roadway visibility impacts.`;
       } else {
         superFogEl.style.display = 'none';
       }
@@ -1209,7 +1207,7 @@
         r.windOk = windOk;
         r.minVentOk = minVentOk;
         r.ventMissing = ventMissing;
-        r.ventCat = getFloridaAdiCategory(r.adiValue, r.isDaytime);
+        r.ventCat = getAdiCategory(r.adiValue, r.isDaytime);
 
         let limiters = [];
         if (!tempOk) limiters.push("Temp");
@@ -1261,7 +1259,7 @@
         let lvoriHtml = '';
         if (peakNightLvori !== null) {
           const cls = peakNightLvori >= 8 ? 'high' : (peakNightLvori >= 6 ? 'mod' : 'low');
-          lvoriHtml = `<div class="lvori-sub ${cls}">Night LVORI: ${peakNightLvori}/10</div>`;
+          lvoriHtml = `<div class="lvori-sub ${cls}">Peak Night LVORI: ${peakNightLvori}/10</div>`;
         }
 
         card.innerHTML = `
