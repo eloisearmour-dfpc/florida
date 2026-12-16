@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Multi-Unit Burn Window Scanner — Florida</title>
+  <title>Multi-Unit Burn Window Scanner — USFS Region 8</title>
   <meta name="author" content="Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit">
+  <script src="https://cdn.jsdelivr.net/npm/shpjs@4.0.4/dist/shp.min.js"></script>
   <script src="config.js"></script>
   <style>
     body {
@@ -31,7 +32,7 @@
       border: 1px solid #e2e8f0;
       border-radius: 6px;
       padding: 8px 10px;
-      margin-bottom: 16px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
     .area-bar select {
@@ -43,10 +44,38 @@
       border: 1px solid #cbd5e1;
       border-radius: 5px;
       background: #ffffff;
-      min-width: 140px;
+      min-width: 130px;
       cursor: pointer;
     }
     .area-bar select:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+
+    /* Multi-Polygon Upload Strip */
+    .upload-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .upload-btn-label {
+      display: inline-block;
+      background: #ffffff;
+      color: #0078d4;
+      border: 1px solid #0078d4;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .upload-btn-label:hover { background: #eff6ff; }
+
     .section-header {
       font-size: 11px;
       font-weight: 700;
@@ -103,7 +132,7 @@
       margin-top: 2px;
     }
     .wind-chk-item { display: flex; align-items: center; gap: 5px; font-size: 11.5px; cursor: pointer; padding: 3px 5px; }
-    .caution-banner {
+    .info-banner {
       display: none;
       font-size: 11.5px;
       color: #92400e;
@@ -166,21 +195,37 @@
 <body>
 
   <div class="card">
-    <h3 id="area-title" style="margin:0 0 3px 0; font-size:17px; color:#0f172a;">Multi-Unit Burn Window Scanner — Florida</h3>
+    <h3 id="area-title" style="margin:0 0 3px 0; font-size:17px; color:#0f172a;">Multi-Unit Burn Window Scanner — USFS Region 8</h3>
     <div id="status" style="font-size: 12px; color: #64748b; margin-bottom: 14px;">
-      Select a data source, agency, and district/refuge to scan planned burn units across Florida.
+      Select an R8 state & district, or upload a multi-polygon GeoJSON / KML / Zipped Shapefile to scan burn windows.
     </div>
 
     <div class="area-bar">
+      <select id="stateSelect" onchange="handleStateChange()">
+        <option value="FL" selected>Florida</option>
+        <option value="GA">Georgia</option>
+        <option value="AL">Alabama</option>
+        <option value="MS">Mississippi</option>
+        <option value="LA">Louisiana</option>
+        <option value="TX">Texas</option>
+        <option value="AR">Arkansas</option>
+        <option value="OK">Oklahoma</option>
+        <option value="TN">Tennessee</option>
+        <option value="NC">North Carolina</option>
+        <option value="SC">South Carolina</option>
+        <option value="VA">Virginia</option>
+        <option value="KY">Kentucky</option>
+      </select>
+
       <select id="layerSourceSelect">
         <option value="r8">USFS R8 Planned Units (Excl. Burn History)</option>
-        <option value="twig">TWIG Interagency Treatments (FL)</option>
+        <option value="twig">TWIG Interagency Treatments</option>
       </select>
 
       <select id="agencySelect" onchange="handleAgencyChange()">
         <option value="">-- Select Agency --</option>
-        <option value="USFS">Forest Service (Apalachicola, Ocala, Osceola)</option>
-        <option value="FWS">Fish & Wildlife Service (NWRs)</option>
+        <option value="USFS">Forest Service</option>
+        <option value="FWS">Fish & Wildlife Service</option>
         <option value="NPS">National Park Service</option>
         <option value="BIA">Bureau of Indian Affairs</option>
       </select>
@@ -188,6 +233,17 @@
       <select id="districtSelect" onchange="handleDistrictChange()" disabled>
         <option value="">-- Select District / Unit --</option>
       </select>
+    </div>
+
+    <!-- MULTI-UNIT FILE UPLOAD (GEOJSON, KML, ZIPPED SHAPEFILE / GDB EXPORT) -->
+    <div class="upload-strip">
+      <span style="font-size:11.5px; color:#475569;">
+        <strong>Or Batch Upload Units:</strong> Multi-polygon <code>.geojson</code>, <code>.kml</code>, or zipped shapefile (<code>.zip</code>)
+      </span>
+      <label class="upload-btn-label">
+        Upload Multi-Unit File
+        <input type="file" id="multiFileInput" accept=".json,.geojson,.kml,.zip" onchange="handleMultiFileUpload(event)" style="display:none;">
+      </label>
     </div>
 
     <div class="section-header">Prescription Thresholds (Lavdas ADI)</div>
@@ -233,22 +289,22 @@
       </div>
     </div>
 
-    <div id="adi-80-caution" class="caution-banner">
-      <strong>Control Caution (ADI &gt; 80):</strong> Daytime ADI above 80 indicates rapid vertical mixing and potential spotting or holding issues.
+    <div id="adi-80-caution" class="info-banner">
+      <strong>Informational Note (ADI &gt; 80):</strong> Daytime ADI above 80 indicates rapid vertical mixing and potential spotting or holding difficulty.
     </div>
 
-    <button id="scanBtn" onclick="handleScanButtonClick()" disabled>Select a District to Scan</button>
+    <button id="scanBtn" onclick="handleScanButtonClick()" disabled>Select a District or Upload Units to Scan</button>
   </div>
 
   <!-- Results Dashboard Card -->
   <div id="results-card" class="card" style="display:none;">
-    <div id="vent-unavailable-note" class="caution-banner" style="margin-top:0; margin-bottom:12px;"></div>
-    <div id="lvori-scan-note" class="caution-banner" style="margin-top:0; margin-bottom:12px; background:#ffedd5; border-color:#fdba74; color:#7c2d12;"></div>
+    <div id="vent-unavailable-note" class="info-banner" style="margin-top:0; margin-bottom:12px;"></div>
+    <div id="superfog-scan-note" class="info-banner" style="margin-top:0; margin-bottom:12px; background:#ffedd5; border-color:#fdba74; color:#7c2d12;"></div>
     <div class="day-filter-bar" id="day-filter-bar"></div>
 
     <div class="section-header">
       <span style="color:#16a34a;" id="inrx-heading">Windows Identified (0)</span>
-      <span class="hint">Click a unit to view passing ADI & LVORI details</span>
+      <span class="hint">Click a unit to view passing ADI & Peak Night LVORI</span>
     </div>
     <div id="inrx-list"></div>
 
@@ -285,6 +341,7 @@
 
   <script>
     const CFG = window.RX_TOOL_CONFIG || {
+      superFogUrl: "https://superfog.rxsmoke.org/",
       attribution: {
         prefix: "Developed for situational awareness by the ",
         orgName: "Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit",
@@ -301,7 +358,22 @@
 
     const R8_UNITS_URL = "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/Rx_Fire_Burn_Unit/FeatureServer/0";
     const TWIG_UNITS_URL = "https://gis.reshapewildfire.org/arcgis/rest/services/Hosted/Treatment_Index_View/FeatureServer/0";
-    const FL_BBOX = [-87.63, 24.52, -80.03, 31.00];
+
+    const R8_STATE_BBOXES = {
+      FL: ["Florida", [-87.63, 24.52, -80.03, 31.00]],
+      GA: ["Georgia", [-85.61, 30.36, -80.84, 35.00]],
+      AL: ["Alabama", [-88.47, 30.22, -84.89, 35.01]],
+      MS: ["Mississippi", [-91.66, 30.17, -88.10, 35.00]],
+      LA: ["Louisiana", [-94.04, 28.93, -88.82, 33.02]],
+      TX: ["Texas", [-106.65, 25.84, -93.51, 36.50]],
+      AR: ["Arkansas", [-94.62, 33.00, -89.64, 36.50]],
+      OK: ["Oklahoma", [-103.00, 33.62, -94.43, 37.00]],
+      TN: ["Tennessee", [-90.31, 34.98, -81.65, 36.68]],
+      NC: ["North Carolina", [-84.32, 33.84, -75.46, 36.59]],
+      SC: ["South Carolina", [-83.35, 32.03, -78.54, 35.22]],
+      VA: ["Virginia", [-83.68, 36.54, -75.24, 39.47]],
+      KY: ["Kentucky", [-89.57, 36.50, -81.96, 39.15]]
+    };
 
     const AGENCY_CONFIG = {
       USFS: {
@@ -322,9 +394,10 @@
       }
     };
 
-    let activeAreaLabel = "Multi-Unit Burn Window Scanner — Florida";
+    let activeAreaLabel = "Multi-Unit Burn Window Scanner — USFS Region 8";
     let activeNameField = null;
     let currentBoundaryRings = null;
+    let uploadedRawFeatures = null;
     let permittedWindDirs = new Set();
     let scannedUnits = [];
     let activeDayFilter = null;
@@ -369,7 +442,17 @@
       el.innerText = msg;
     }
 
+    function handleStateChange() {
+      currentBoundaryRings = null;
+      uploadedRawFeatures = null;
+      const agency = document.getElementById('agencySelect').value;
+      if (agency) handleAgencyChange();
+    }
+
     async function handleAgencyChange() {
+      uploadedRawFeatures = null;
+      const stateCode = document.getElementById('stateSelect').value;
+      const [stateLabel, bboxArr] = R8_STATE_BBOXES[stateCode] || R8_STATE_BBOXES.FL;
       const agencySelect = document.getElementById('agencySelect');
       const agency = agencySelect.value;
       const agencyLabel = agency ? agencySelect.options[agencySelect.selectedIndex].text : '';
@@ -379,24 +462,23 @@
       distSelect.innerHTML = '<option value="">-- Select District / Unit --</option>';
       distSelect.disabled = true;
       scanBtn.disabled = true;
-      scanBtn.innerText = "Select a District to Scan";
+      scanBtn.innerText = "Select a District or Upload Units to Scan";
       currentBoundaryRings = null;
       activeNameField = null;
 
       if (!agency) {
-        setStatus("Select an agency and district/refuge to scan planned burn units in Florida.");
+        setStatus("Select an agency and district/refuge, or upload a multi-unit file.");
         return;
       }
 
       const config = AGENCY_CONFIG[agency];
-      distSelect.innerHTML = '<option value="">Loading Florida districts...</option>';
-      setStatus(`Loading Florida ${agencyLabel} jurisdictions...`);
+      distSelect.innerHTML = `<option value="">Loading ${stateLabel} districts...</option>`;
+      setStatus(`Loading ${stateLabel} ${agencyLabel} jurisdictions...`);
 
       try {
-        const bbox = FL_BBOX.join(',');
-        const data = await arcgisGet(`${config.url}/query?where=1%3D1&outFields=*&returnGeometry=false&geometry=${bbox}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&resultRecordCount=1000&f=json`);
+        const data = await arcgisGet(`${config.url}/query?where=1%3D1&outFields=*&returnGeometry=false&geometry=${bboxArr.join(',')}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&resultRecordCount=1000&f=json`);
         const features = data.features || [];
-        if (!features.length) throw new Error(`No ${agencyLabel} units found in Florida.`);
+        if (!features.length) throw new Error(`No ${agencyLabel} units found in ${stateLabel}.`);
 
         const sampleAttrs = features[0].attributes || {};
         let field = config.nameField;
@@ -421,7 +503,7 @@
         });
 
         distSelect.disabled = false;
-        setStatus(`Loaded ${uniqueNames.size} Florida ${agencyLabel} units. Choose one above.`);
+        setStatus(`Loaded ${uniqueNames.size} ${stateLabel} ${agencyLabel} units. Choose one above.`);
       } catch (err) {
         distSelect.innerHTML = '<option value="">No units available</option>';
         setStatus(err.message, true);
@@ -429,11 +511,111 @@
     }
 
     function handleDistrictChange() {
+      uploadedRawFeatures = null;
       const district = document.getElementById('districtSelect').value;
       const scanBtn = document.getElementById('scanBtn');
       currentBoundaryRings = null;
       if (district) { scanBtn.disabled = false; scanBtn.innerText = `Scan Units in ${district}`; }
-      else { scanBtn.disabled = true; scanBtn.innerText = "Select a District to Scan"; }
+      else { scanBtn.disabled = true; scanBtn.innerText = "Select a District or Upload Units to Scan"; }
+    }
+
+    /* =========================================================
+       MULTI-POLYGON FILE UPLOAD (GEOJSON, KML, ZIPPED SHAPEFILE)
+       ========================================================= */
+    function kmlTextToGeoJsonFeatures(kmlText) {
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(kmlText, 'text/xml');
+      const placemarks = Array.from(xml.getElementsByTagName('Placemark'));
+      const feats = [];
+      placemarks.forEach((pm, idx) => {
+        const nameEl = pm.getElementsByTagName('name')[0];
+        const name = nameEl ? nameEl.textContent.trim() : `Uploaded Unit #${idx + 1}`;
+        const coordsEls = Array.from(pm.getElementsByTagName('coordinates'));
+        const rings = [];
+        coordsEls.forEach(cEl => {
+          const pts = cEl.textContent.trim().split(/\s+/).map(pair => {
+            const [lon, lat] = pair.split(',').map(Number);
+            return (!isNaN(lon) && !isNaN(lat)) ? [lon, lat] : null;
+          }).filter(Boolean);
+          if (pts.length >= 3) rings.push(pts);
+        });
+        if (rings.length > 0) {
+          feats.push({
+            attributes: { Name: name, OBJECTID: idx + 1 },
+            geometry: { rings }
+          });
+        }
+      });
+      return feats;
+    }
+
+    function geoJsonToEsriFeatures(gj) {
+      const list = gj.type === 'FeatureCollection' ? (gj.features || []) : (gj.type === 'Feature' ? [gj] : []);
+      const out = [];
+      list.forEach((f, idx) => {
+        const props = f.properties || {};
+        const geom = f.geometry || {};
+        let rings = null;
+        if (geom.type === 'Polygon') rings = geom.coordinates;
+        else if (geom.type === 'MultiPolygon') rings = geom.coordinates.flat();
+        if (rings?.length) {
+          out.push({
+            attributes: { ...props, OBJECTID: props.OBJECTID || props.id || (idx + 1) },
+            geometry: { rings }
+          });
+        }
+      });
+      return out;
+    }
+
+    async function handleMultiFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const lowerName = file.name.toLowerCase();
+      setStatus(`Parsing ${file.name}...`);
+
+      try {
+        let esriFeatures = [];
+        if (lowerName.endsWith('.zip')) {
+          if (typeof shp === 'undefined') throw new Error("Shapefile parser library unavailable.");
+          const buf = await file.arrayBuffer();
+          const parsed = await shp(buf);
+          const collections = Array.isArray(parsed) ? parsed : [parsed];
+          collections.forEach(fc => { esriFeatures.push(...geoJsonToEsriFeatures(fc)); });
+        } else if (lowerName.endsWith('.kml')) {
+          const txt = await file.text();
+          esriFeatures = kmlTextToGeoJsonFeatures(txt);
+        } else {
+          const txt = await file.text();
+          const parsed = JSON.parse(txt);
+          esriFeatures = geoJsonToEsriFeatures(parsed);
+        }
+
+        if (!esriFeatures.length) {
+          throw new Error("No polygon units found in uploaded file.");
+        }
+
+        uploadedRawFeatures = esriFeatures;
+        currentBoundaryRings = null;
+        activeAreaLabel = `${file.name.replace(/\.[^/.]+$/, "")} (${esriFeatures.length} Uploaded Units)`;
+        document.getElementById('area-title').innerText = activeAreaLabel;
+
+        const scanBtn = document.getElementById('scanBtn');
+        scanBtn.disabled = false;
+        scanBtn.innerText = `Scan ${esriFeatures.length} Uploaded Units`;
+
+        // Broadcast polygons to parent Leaflet map for immediate visualization
+        const previewUnits = esriFeatures.map((f, idx) => ({
+          name: f.attributes.UNIT_NAME || f.attributes.Name || f.attributes.name || `Unit #${idx + 1}`,
+          acres: Math.round(f.attributes.GIS_ACRES || f.attributes.ACRES || f.attributes.acres || 0),
+          rings: f.geometry.rings
+        }));
+        window.parent?.postMessage({ type: 'PREVIEW_UPLOADED_UNITS', units: previewUnits }, '*');
+
+        await executeAreaScan();
+      } catch (err) {
+        setStatus(`Upload Error: ${err.message}`, true);
+      }
     }
 
     ['minTemp', 'maxTemp', 'minRH', 'maxRH', 'maxWind', 'maxGust'].forEach(id => {
@@ -474,7 +656,7 @@
     });
 
     function handleScanButtonClick() {
-      if (scannedUnits.length > 0 && currentBoundaryRings) evaluateAllScannedUnits();
+      if (scannedUnits.length > 0 && (currentBoundaryRings || uploadedRawFeatures)) evaluateAllScannedUnits();
       else executeAreaScan();
     }
 
@@ -521,48 +703,54 @@
     }
 
     async function executeAreaScan() {
+      const stateCode = document.getElementById('stateSelect').value;
+      const [, bboxArr] = R8_STATE_BBOXES[stateCode] || R8_STATE_BBOXES.FL;
       const agencySelect = document.getElementById('agencySelect');
       const agency = agencySelect.value;
       const agencyLabel = agency ? agencySelect.options[agencySelect.selectedIndex].text : '';
       const district = document.getElementById('districtSelect').value;
       const scanBtn = document.getElementById('scanBtn');
-      if (!agency || !district) return;
+
+      if (!uploadedRawFeatures && (!agency || !district)) return;
 
       scanBtn.disabled = true;
       document.getElementById('results-card').style.display = 'none';
 
       try {
-        if (!currentBoundaryRings) {
-          scanBtn.innerText = "Downloading District Boundary...";
-          setStatus(`Fetching ${agencyLabel} boundary for ${district}...`);
-          const config = AGENCY_CONFIG[agency];
-          const field = activeNameField || config.nameField;
-          const escDist = encodeURIComponent(district.replace(/'/g, "''"));
-          const bData = await arcgisGet(`${config.url}/query?where=${field}%3D'${escDist}'&geometry=${FL_BBOX.join(',')}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=${field}&returnGeometry=true&outSR=4326&f=json`);
-          if (!bData.features?.length) throw new Error(`No boundary polygon found for ${district}.`);
-          const mergedRings = [];
-          bData.features.forEach(f => { if (f.geometry?.rings) mergedRings.push(...f.geometry.rings); });
-          currentBoundaryRings = mergedRings;
-        }
-
-        activeAreaLabel = district;
-        document.getElementById('area-title').innerText = activeAreaLabel;
-        scanBtn.innerText = "Querying Burn Units...";
-        setStatus(`Finding planned burn units inside ${activeAreaLabel}...`);
-
-        let queryRings = simplifyRings(currentBoundaryRings, 0.003);
-        if (queryRings.reduce((s, r) => s + r.length, 0) > 300) queryRings = simplifyRings(currentBoundaryRings, 0.01);
-
         let features = [];
-        try {
-          features = await queryBurnUnitsForBoundary(queryRings);
-        } catch (primaryErr) {
-          // Automatic fallback to TWIG if R8 requires AGOL token
-          if (document.getElementById('layerSourceSelect').value === 'r8') {
-            document.getElementById('layerSourceSelect').value = 'twig';
+        if (uploadedRawFeatures) {
+          features = uploadedRawFeatures;
+        } else {
+          if (!currentBoundaryRings) {
+            scanBtn.innerText = "Downloading District Boundary...";
+            setStatus(`Fetching ${agencyLabel} boundary for ${district}...`);
+            const config = AGENCY_CONFIG[agency];
+            const field = activeNameField || config.nameField;
+            const escDist = encodeURIComponent(district.replace(/'/g, "''"));
+            const bData = await arcgisGet(`${config.url}/query?where=${field}%3D'${escDist}'&geometry=${bboxArr.join(',')}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=${field}&returnGeometry=true&outSR=4326&f=json`);
+            if (!bData.features?.length) throw new Error(`No boundary polygon found for ${district}.`);
+            const mergedRings = [];
+            bData.features.forEach(f => { if (f.geometry?.rings) mergedRings.push(...f.geometry.rings); });
+            currentBoundaryRings = mergedRings;
+          }
+
+          activeAreaLabel = district;
+          document.getElementById('area-title').innerText = activeAreaLabel;
+          scanBtn.innerText = "Querying Burn Units...";
+          setStatus(`Finding planned burn units inside ${activeAreaLabel}...`);
+
+          let queryRings = simplifyRings(currentBoundaryRings, 0.003);
+          if (queryRings.reduce((s, r) => s + r.length, 0) > 300) queryRings = simplifyRings(currentBoundaryRings, 0.01);
+
+          try {
             features = await queryBurnUnitsForBoundary(queryRings);
-          } else {
-            throw primaryErr;
+          } catch (primaryErr) {
+            if (document.getElementById('layerSourceSelect').value === 'r8') {
+              document.getElementById('layerSourceSelect').value = 'twig';
+              features = await queryBurnUnitsForBoundary(queryRings);
+            } else {
+              throw primaryErr;
+            }
           }
         }
 
@@ -641,7 +829,7 @@
         setStatus(`Scan Error: ${err.message}`, true);
       } finally {
         scanBtn.disabled = false;
-        scanBtn.innerText = `Update Scan for ${district}`;
+        scanBtn.innerText = uploadedRawFeatures ? `Update Scan (${uploadedRawFeatures.length} Uploaded Units)` : `Update Scan for ${district}`;
       }
     }
 
@@ -688,6 +876,15 @@
       return Math.max(1, Math.min(10, rhScore + adiScore));
     }
 
+    function isSuperFogCondition(r) {
+      if (r.isDaytime) return false;
+      const highRh = r.rh !== null && r.rh >= 90;
+      const lightWind = r.wind !== null && r.wind <= 6;
+      const clearSky = r.skyCover === null || r.skyCover <= 45;
+      const highLvori = r.lvoriValue !== null && r.lvoriValue >= 8;
+      return highRh && lightWind && clearSky && highLvori;
+    }
+
     function parseNwsHourlyRecords(forecastData, gridData, lat, lon) {
       const periods = forecastData.properties?.periods || [];
       const mixingHeightVals = gridData.properties?.mixingHeight?.values || [];
@@ -706,7 +903,8 @@
 
         const mHeightMeters = getValueForTime(mixingHeightVals, pTime);
         const tWindKmh = getValueForTime(transportWindVals, pTime);
-        const skyCover = getValueForTime(skyCoverVals, pTime);
+        const skyCoverRaw = getValueForTime(skyCoverVals, pTime);
+        const skyCover = skyCoverRaw !== null ? Math.round(skyCoverRaw) : null;
         const directNwsAdi = getValueForTime(dispersionVals, pTime);
         const directNwsLvori = getValueForTime(lvoriVals, pTime);
 
@@ -719,7 +917,7 @@
           ? Math.round(directNwsLvori)
           : computeLvori(adiValue, rh);
 
-        return { pTime, temp, wind, windDirSector, gust, rh, adiValue, lvoriValue, isDaytime };
+        return { pTime, temp, wind, windDirSector, gust, rh, skyCover, adiValue, lvoriValue, isDaytime };
       });
     }
 
@@ -738,24 +936,25 @@
       const hasAnyConstraint = (minTemp !== null || maxTemp !== null || minRH !== null || maxRH !== null || maxWind !== null || maxGust !== null || minVent !== null || hasWindDir);
       const globalDayTotals = {};
       let missingVentUnitsCount = 0;
-      let highLvoriUnitsCount = 0;
+      let superFogUnitsCount = 0;
 
       scannedUnits.forEach(unit => {
         const dayMap = {};
         if (!unit.hourlyRecords.some(r => r.adiValue !== null)) missingVentUnitsCount++;
-        if (unit.hourlyRecords.some(r => r.lvoriValue !== null && r.lvoriValue >= 8)) highLvoriUnitsCount++;
+        if (unit.hourlyRecords.some(r => isSuperFogCondition(r))) superFogUnitsCount++;
+
+        const nightRecs = unit.hourlyRecords.filter(r => !r.isDaytime && r.lvoriValue !== null);
+        unit.peakNightLvori = nightRecs.length ? Math.max(...nightRecs.map(r => r.lvoriValue)) : null;
 
         unit.hourlyRecords.forEach(r => {
           const dayKey = getLocalDayKey(r.pTime);
-          if (!dayMap[dayKey]) dayMap[dayKey] = { dayKey, dateObj: r.pTime, inRxHours: 0, passingRecs: [], limiters: {}, maxLvori: 0 };
-          if (r.lvoriValue && r.lvoriValue > dayMap[dayKey].maxLvori) dayMap[dayKey].maxLvori = r.lvoriValue;
+          if (!dayMap[dayKey]) dayMap[dayKey] = { dayKey, dateObj: r.pTime, inRxHours: 0, passingRecs: [], limiters: {} };
 
           const tempOk = (minTemp === null || r.temp >= minTemp) && (maxTemp === null || r.temp <= maxTemp);
           const rhOk = (minRH === null || (r.rh !== null && r.rh >= minRH)) && (maxRH === null || (r.rh !== null && r.rh <= maxRH));
           const windOk = (maxWind === null || r.wind <= maxWind) && (maxGust === null || r.gust <= maxGust) && (!hasWindDir || permittedWindDirs.has(r.windDirSector));
           const minVentOk = (minVent === null || (r.adiValue !== null && r.adiValue >= minVent));
 
-          // Non-blocking LVORI: never disqualifies burn windows
           const isGo = hasAnyConstraint ? (tempOk && rhOk && windOk && minVentOk) : false;
           r.isGo = isGo;
 
@@ -803,11 +1002,11 @@
         ventNoteEl.innerText = 'Local NWS office does not offer Mixing Height / Transport Wind forecast at this moment.';
       } else ventNoteEl.style.display = 'none';
 
-      const lvoriNoteEl = document.getElementById('lvori-scan-note');
-      if (highLvoriUnitsCount > 0) {
-        lvoriNoteEl.style.display = 'block';
-        lvoriNoteEl.innerHTML = `<strong>Roadway Visibility / Super-Fog Caution (Non-Blocking):</strong> ${highLvoriUnitsCount} scanned unit(s) reach <strong>LVORI 8–10</strong> overnight/early morning. Windows are not disqualified.`;
-      } else lvoriNoteEl.style.display = 'none';
+      const sfNoteEl = document.getElementById('superfog-scan-note');
+      if (superFogUnitsCount > 0) {
+        sfNoteEl.style.display = 'block';
+        sfNoteEl.innerHTML = `<strong>Informational Super-Fog Notice:</strong> ${superFogUnitsCount} scanned unit(s) match overnight Super-Fog conditions (RH ≥ 90%, light wind, clear sky, Night LVORI ≥ 8). Check <a href="${CFG.superFogUrl || 'https://superfog.rxsmoke.org/'}" target="_blank" rel="noopener noreferrer" style="color:#0078d4; font-weight:700;">superfog.rxsmoke.org ↗</a> before ignition.`;
+      } else sfNoteEl.style.display = 'none';
 
       renderDashboard(globalDayTotals, hasAnyConstraint);
       renderSvgPolygons();
@@ -844,7 +1043,6 @@
       const rhs = recs.map(r => r.rh).filter(v => v !== null);
       const winds = recs.map(r => r.wind);
       const adiRecs = recs.filter(r => r.adiValue !== null);
-      const lvoriRecs = recs.filter(r => r.lvoriValue !== null);
 
       let adiText = null;
       if (adiRecs.length) {
@@ -852,8 +1050,6 @@
         const maxRec = adiRecs.reduce((a, b) => (b.adiValue > a.adiValue ? b : a), adiRecs[0]);
         adiText = `ADI ${fmtRange(minRec.adiValue, maxRec.adiValue)} (${getFloridaAdiTierName(maxRec.adiValue, maxRec.isDaytime)})`;
       }
-      const maxLvori = lvoriRecs.length ? Math.max(...lvoriRecs.map(r => r.lvoriValue)) : null;
-      const lvoriText = maxLvori !== null ? `Max LVORI ${maxLvori}/10` : null;
 
       return {
         timeText: blocks.join(', '),
@@ -861,8 +1057,7 @@
           fmtRange(Math.min(...temps), Math.max(...temps), '°F'),
           rhs.length ? `RH ${fmtRange(Math.min(...rhs), Math.max(...rhs), '%')}` : null,
           `Wind ${fmtRange(Math.min(...winds), Math.max(...winds), ' mph')}`,
-          adiText,
-          lvoriText
+          adiText
         ].filter(Boolean).join(' • ')
       };
     }
@@ -902,6 +1097,7 @@
         inRxUnits.forEach(u => {
           const visibleDays = activeDayFilter ? u.qualifyingDays.filter(d => d.dayKey === activeDayFilter) : u.qualifyingDays;
           const dayBadges = visibleDays.map(d => `${d.dateObj.toLocaleDateString([], { weekday: 'short' })} (${d.inRxHours}h)`).join(', ');
+          const nightLvoriTag = u.peakNightLvori !== null ? ` • Peak Night LVORI: <strong>${u.peakNightLvori}/10</strong>` : '';
           const detailsHtml = visibleDays.map(d => {
             const dLabel = d.dateObj.toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' });
             const { timeText, metricsText } = formatPassingSummary(d.passingRecs);
@@ -914,7 +1110,7 @@
           row.innerHTML = `
             <div>
               <div class="unit-name">${u.name}</div>
-              <div class="unit-meta">${u.acres > 0 ? u.acres.toLocaleString() + ' acres • ' : ''}Windows: <strong>${dayBadges}</strong></div>
+              <div class="unit-meta">${u.acres > 0 ? u.acres.toLocaleString() + ' acres • ' : ''}Windows: <strong>${dayBadges}</strong>${nightLvoriTag}</div>
             </div>
             <div class="mini-days">
               ${u.daysList.map((d, idx) => `<div class="mini-day ${d.inRxHours > 0 ? 'pass' : ''}"><div>${idx === 0 ? 'Today' : d.dateObj.toLocaleDateString([], { weekday: 'short' })}</div><div>${d.inRxHours > 0 ? d.inRxHours + 'h' : '--'}</div></div>`).join('')}
@@ -937,7 +1133,7 @@
           const det = document.createElement('details');
           det.className = 'limiter-group';
           det.innerHTML = `<summary>Limited by ${limiter} (${units.length} unit${units.length === 1 ? '' : 's'})</summary>
-            <div class="limiter-list">${units.map(u => `<div class="limiter-item"><span><strong>${u.name}</strong>${u.acres > 0 ? ' (' + u.acres.toLocaleString() + ' ac)' : ''}</span><span style="color:#64748b;">${u.lat.toFixed(2)}, ${u.lon.toFixed(2)}</span></div>`).join('')}</div>`;
+            <div class="limiter-list">${units.map(u => `<div class="limiter-item"><span><strong>${u.name}</strong>${u.acres > 0 ? ' (' + u.acres.toLocaleString() + ' ac)' : ''}</span><span style="color:#64748b;">Night LVORI: ${u.peakNightLvori ?? '--'}/10</span></div>`).join('')}</div>`;
           outRxContainer.appendChild(det);
         });
       }
@@ -1081,9 +1277,9 @@
         ? inRxUnits.map(u => {
             const totalHrs = u.qualifyingDays.reduce((s, d) => s + d.inRxHours, 0);
             const daysText = u.qualifyingDays.map(d => `${d.dateObj.toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' })} (${d.inRxHours}h)`).join(', ');
-            return `<tr><td><strong>${u.name}</strong></td><td>${u.acres > 0 ? u.acres.toLocaleString() : '--'}</td><td>${daysText}</td><td>${totalHrs} hrs</td></tr>`;
+            return `<tr><td><strong>${u.name}</strong></td><td>${u.acres > 0 ? u.acres.toLocaleString() : '--'}</td><td>${daysText}</td><td>${totalHrs} hrs</td><td>${u.peakNightLvori ?? '--'}/10</td></tr>`;
           }).join('')
-        : `<tr><td colspan="4" style="padding:14px; color:#64748b; font-style:italic;">No units met criteria.</td></tr>`;
+        : `<tr><td colspan="5" style="padding:14px; color:#64748b; font-style:italic;">No units met criteria.</td></tr>`;
 
       printWin.document.open();
       printWin.document.write(`
@@ -1100,9 +1296,9 @@
           .map-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
           .footer { margin-top: 16px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 10.5px; color: #555; }
         </style></head><body>
-          <h2>${activeAreaLabel} — Florida Burn Window Scan</h2>
+          <h2>${activeAreaLabel} — USFS Region 8 Burn Window Scan</h2>
           <div class="meta">Units Scanned: ${scannedUnits.length} | Units In-Rx: ${inRxUnits.length} | Generated: ${new Date().toLocaleString()}</div>
-          <table><thead><tr><th>Unit Name</th><th>Acres</th><th>Qualifying Burn Days</th><th>Total Rx Hours</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+          <table><thead><tr><th>Unit Name</th><th>Acres</th><th>Qualifying Burn Days</th><th>Total Rx Hours</th><th>Peak Night LVORI</th></tr></thead><tbody>${rowsHtml}</tbody></table>
           <div class="map-wrap"><img src="${mapUrl}">${svgHtml}</div>
           <div class="footer">${footerText}</div>
           <script>window.onload = function() { window.focus(); setTimeout(function() { window.print(); }, 400); };<\/script>
