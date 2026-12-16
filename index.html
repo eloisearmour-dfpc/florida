@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Prescribed Fire Planning Tool — Florida</title>
+  <title>Prescribed Fire Planning Tool — USFS Region 8</title>
   <meta name="author" content="Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit">
 
   <!-- Leaflet & Esri-Leaflet via jsDelivr -->
@@ -100,7 +100,7 @@
       left: 14px;
       right: 14px;
       z-index: 800;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       color: #f8fafc;
       padding: 8px 12px;
       border-radius: 6px;
@@ -127,8 +127,8 @@
 
     .tool-pane {
       flex: 1;
-      min-width: 440px;
-      max-width: 680px;
+      min-width: 450px;
+      max-width: 690px;
       height: 100%;
       display: flex;
       flex-direction: column;
@@ -215,12 +215,13 @@
 
   <header class="app-header">
     <div class="app-brand">
-      <span id="headerTitle">Prescribed Fire Planning Tool</span>
-      <span class="state-badge" id="headerStateBadge">FL</span>
+      <span id="headerTitle">Prescribed Fire Planning Tool — USFS Region 8</span>
+      <span class="state-badge" id="headerStateBadge">R8</span>
     </div>
     <div class="header-actions">
-      <a class="header-pill" href="https://weather.fdacs.gov/KBDI/" target="_blank" rel="noopener noreferrer">FFS KBDI Map</a>
-      <button type="button" class="header-pill" onclick="openTokenModal()">AGOL Layer Token</button>
+      <a class="header-pill" href="https://superfog.rxsmoke.org/" target="_blank" rel="noopener noreferrer">USFS Super-Fog</a>
+      <a class="header-pill" href="https://weather.fdacs.gov/KBDI/" target="_blank" rel="noopener noreferrer">FL KBDI Map</a>
+      <button type="button" class="header-pill" onclick="openTokenModal()" title="Optional: Supply an AGOL token if R8 layers require authentication">AGOL Layer Token</button>
     </div>
   </header>
 
@@ -251,7 +252,7 @@
     <div class="token-box" onclick="event.stopPropagation()">
       <h4>Optional ArcGIS Online Token</h4>
       <p style="font-size:12px; color:#475569; margin:0;">
-        If the USFS Region 8 burn unit or rough-age layers require group authentication, paste a temporary ArcGIS REST token below. Leave blank for public layers and click-on-map mode.
+        If the USFS Region 8 burn unit, Age of Rough, or Fire Frequency layers require group authentication, paste a temporary ArcGIS REST token below. Leave blank for public layers and click-on-map mode.
       </p>
       <input type="text" id="agolTokenInput" placeholder="Paste AGOL token (optional)...">
       <div style="display:flex; gap:8px; justify-content:flex-end;">
@@ -263,46 +264,23 @@
 
   <script>
     const CFG = window.RX_TOOL_CONFIG || {
-      appTitle: "Prescribed Fire Planning Tool",
-      stateCode: "FL",
-      map: { center: [28.35, -82.45], zoom: 7 },
-      layers: {
-        primaryUnits: {
-          enabled: true,
-          label: "USFS R8 Planned Burn Units",
-          url: "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/Rx_Fire_Burn_Unit/FeatureServer/0"
-        },
-        twigUnits: {
-          enabled: true,
-          label: "TWIG Fuel Treatments (Interagency)",
-          url: "https://gis.reshapewildfire.org/arcgis/rest/services/Hosted/Treatment_Index_View/FeatureServer/0",
-          where: "STATE = 'FL' OR STATE = 'Florida'"
-        },
-        ageOfRough: {
-          label: "USFS R8 Age of Rough (Reference)",
-          url: "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/USFS_R08_FNF_FAM_Age_of_Rough/FeatureServer/0"
-        },
-        fireFrequency: {
-          label: "USFS R8 Fire Frequency / MFRI (Reference)",
-          url: "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/USFS_R08_FNF_FAM_FireFrequency/FeatureServer/0"
-        },
-        wuiOverlay: {
-          label: "USFS WUI Housing Density",
-          url: "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_WUI_2010_01/MapServer"
-        }
-      }
+      appTitle: "Prescribed Fire Planning Tool — USFS Region 8",
+      regionCode: "R8",
+      map: { center: [31.2, -84.8], zoom: 6 },
+      layers: {}
     };
 
-    document.getElementById('headerTitle').innerText = CFG.appTitle || "Prescribed Fire Planning Tool";
-    document.getElementById('headerStateBadge').innerText = CFG.stateCode || "FL";
+    document.getElementById('headerTitle').innerText = CFG.appTitle || "Prescribed Fire Planning Tool — USFS Region 8";
+    document.getElementById('headerStateBadge').innerText = CFG.regionCode || "R8";
 
     let agolToken = sessionStorage.getItem('rx_agol_token') || '';
     let selectedLayer = null;
     let droppedPin = null;
+    let uploadedGeoJsonLayer = null;
 
     if (typeof L === 'undefined') {
       document.getElementById('mapSelectionLabel').innerText =
-        'Map library could not load from CDN. Check network/firewall settings or enter coordinates directly on the right.';
+        'Map library could not load from CDN. Check network settings or enter coordinates directly on the right.';
     } else {
       const map = L.map('map').setView(CFG.map.center, CFG.map.zoom);
 
@@ -326,7 +304,7 @@
         "Satellite Imagery": imageryBase,
         "OpenStreetMap": streetBase
       };
-      const layerControl = L.control.layers(baseMaps, {}, { collapsed: true }).addTo(map);
+      const layerControl = L.control.layers(baseMaps, {}, { collapsed: false }).addTo(map);
 
       function broadcastFeatureToTabs(payload) {
         ['frame-single', 'frame-multi', 'frame-smoke'].forEach(id => {
@@ -344,7 +322,77 @@
         return null;
       }
 
-      function selectPolygonFeature(feature, layerObj, sourceTag) {
+      function calculateRingsCentroid(rings) {
+        if (!rings || !rings.length) return null;
+        let sumLat = 0, sumLon = 0, count = 0;
+        rings.forEach(ring => ring.forEach(pt => {
+          sumLon += pt[0];
+          sumLat += pt[1];
+          count++;
+        }));
+        return count ? { lat: sumLat / count, lon: sumLon / count } : null;
+      }
+
+      function formatEsriDateVal(val) {
+        if (!val) return null;
+        if (typeof val === 'number') {
+          const d = new Date(val);
+          return isNaN(d.getTime()) ? null : d.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+        return String(val);
+      }
+
+      // Lightweight Point-in-Polygon Attribute Query (Avoids Sliver Geometries)
+      async function fetchPointFireHistory(lat, lon) {
+        const result = { recentBurnDate: null, recentRxDate: null, yearsSinceBurn: null, totalMfri: null, burnCount: null };
+        const geomStr = `${lon.toFixed(5)},${lat.toFixed(5)}`;
+        const tokenParam = agolToken ? `&token=${encodeURIComponent(agolToken)}` : '';
+
+        const queries = [];
+        if (CFG.layers?.ageOfRough?.url) {
+          const u1 = `${CFG.layers.ageOfRough.url}/query?geometry=${geomStr}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=false&resultRecordCount=5&f=json${tokenParam}`;
+          queries.push(
+            fetch(u1).then(r => r.json()).then(d => {
+              const feats = d.features || [];
+              if (feats.length > 0) {
+                // Pick record with most recent burn date if multiple overlapping slivers exist
+                let best = feats[0].attributes || {};
+                feats.forEach(f => {
+                  const a = f.attributes || {};
+                  const dCurr = a.Recent_Burn_Date || a.RECENT_BURN_DATE || a.RecentBurnDate || 0;
+                  const dBest = best.Recent_Burn_Date || best.RECENT_BURN_DATE || best.RecentBurnDate || 0;
+                  if (dCurr > dBest) best = a;
+                });
+                result.recentBurnDate = formatEsriDateVal(best.Recent_Burn_Date || best.RECENT_BURN_DATE || best.RecentBurnDate);
+                result.recentRxDate = formatEsriDateVal(best.Most_Recent_Rx_Burn_Date || best.MOST_RECENT_RX_BURN_DATE || best.RecentRxDate);
+              }
+            }).catch(() => {})
+          );
+        }
+
+        if (CFG.layers?.fireFrequency?.url) {
+          const u2 = `${CFG.layers.fireFrequency.url}/query?geometry=${geomStr}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=false&resultRecordCount=5&f=json${tokenParam}`;
+          queries.push(
+            fetch(u2).then(r => r.json()).then(d => {
+              const feats = d.features || [];
+              if (feats.length > 0) {
+                const a = feats[0].attributes || {};
+                const yrs = a.Years_Since_Last_Burn ?? a.YEARS_SINCE_LAST_BURN ?? a.YrsSinceLastBurn;
+                const mfri = a.Total_MFRI ?? a.TOTAL_MFRI ?? a.MFRI;
+                const cnt = a.Total_Burns ?? a.TOTAL_BURNS ?? a.BurnCount;
+                if (yrs !== undefined && yrs !== null) result.yearsSinceBurn = Number(yrs).toFixed(1);
+                if (mfri !== undefined && mfri !== null) result.totalMfri = Number(mfri).toFixed(1);
+                if (cnt !== undefined && cnt !== null) result.burnCount = cnt;
+              }
+            }).catch(() => {})
+          );
+        }
+
+        await Promise.all(queries);
+        return result;
+      }
+
+      async function selectPolygonFeature(feature, layerObj, sourceTag) {
         if (selectedLayer && selectedLayer.setStyle) {
           selectedLayer.setStyle({ color: '#0284c7', weight: 1.5, fillOpacity: 0.18 });
         }
@@ -362,16 +410,23 @@
         const unitName = props.UNIT_NAME || props.Unit_Name || props.SUBUNIT || props.Name || props.name || props.TREATMENT_NAME || `Unit #${props.OBJECTID || ''}`;
         const acres = Math.round(props.GIS_ACRES || props.ACRES || props.Acres || props.TREATMENT_ACRES || 0);
         const rings = geoJsonPolygonToEsriRings(feature.geometry);
+        const centroid = calculateRingsCentroid(rings);
 
         document.getElementById('mapSelectionLabel').innerHTML =
           `Selected (${sourceTag}): <strong>${unitName}</strong>${acres > 0 ? ` (${acres.toLocaleString()} ac)` : ''}`;
+
+        let fireHistory = null;
+        if (centroid) {
+          fireHistory = await fetchPointFireHistory(centroid.lat, centroid.lon);
+        }
 
         broadcastFeatureToTabs({
           unit: unitName,
           name: unitName,
           acres: acres || null,
           rings: rings,
-          attributes: props
+          attributes: props,
+          fireHistory: fireHistory
         });
       }
 
@@ -379,6 +434,7 @@
       let twigLayer = null;
       let roughLayer = null;
       let freqLayer = null;
+      let kbdiLayer = null;
       let wuiLayer = null;
 
       function buildFeatureLayerOptions(url, styleObj, whereClause = '1=1') {
@@ -388,13 +444,14 @@
       }
 
       window.loadOperationalLayers = function() {
-        [r8UnitsLayer, twigLayer, roughLayer, freqLayer, wuiLayer].forEach(lyr => {
+        [r8UnitsLayer, twigLayer, roughLayer, freqLayer, kbdiLayer, wuiLayer].forEach(lyr => {
           if (lyr) {
             layerControl.removeLayer(lyr);
             map.removeLayer(lyr);
           }
         });
 
+        // 1. USFS R8 Planned Burn Units (Excludes Burn History)
         if (CFG.layers?.primaryUnits?.enabled && L.esri) {
           const metaUrl = `${CFG.layers.primaryUnits.url}?f=json${agolToken ? `&token=${encodeURIComponent(agolToken)}` : ''}`;
           fetch(metaUrl)
@@ -425,6 +482,7 @@
             .catch(() => {});
         }
 
+        // 2. TWIG Interagency Fuel Treatments (All R8 States)
         if (CFG.layers?.twigUnits?.enabled && L.esri) {
           twigLayer = L.esri.featureLayer(
             buildFeatureLayerOptions(CFG.layers.twigUnits.url, {
@@ -442,6 +500,18 @@
           layerControl.addOverlay(twigLayer, CFG.layers.twigUnits.label);
         }
 
+        // 3. Toggleable Reference Overlays (Off by default)
+        if (CFG.layers?.kbdiOverlay?.url) {
+          kbdiLayer = L.tileLayer.wms(CFG.layers.kbdiOverlay.url, {
+            layers: CFG.layers.kbdiOverlay.layerName || 'kbdi',
+            format: 'image/png',
+            transparent: true,
+            opacity: 0.45,
+            attribution: 'USFS WFAS KBDI'
+          });
+          layerControl.addOverlay(kbdiLayer, CFG.layers.kbdiOverlay.label);
+        }
+
         if (CFG.layers?.ageOfRough?.url && L.esri) {
           roughLayer = L.esri.featureLayer(
             buildFeatureLayerOptions(CFG.layers.ageOfRough.url, {
@@ -453,8 +523,8 @@
           );
           roughLayer.bindPopup((layer) => {
             const p = layer.feature?.properties || {};
-            const recentAny = p.Recent_Burn_Date || p.RECENT_BURN_DATE || p.RecentBurnDate || 'N/A';
-            const recentRx = p.Most_Recent_Rx_Burn_Date || p.MOST_RECENT_RX_BURN_DATE || p.RecentRxDate || 'N/A';
+            const recentAny = formatEsriDateVal(p.Recent_Burn_Date || p.RECENT_BURN_DATE || p.RecentBurnDate) || 'N/A';
+            const recentRx = formatEsriDateVal(p.Most_Recent_Rx_Burn_Date || p.MOST_RECENT_RX_BURN_DATE || p.RecentRxDate) || 'N/A';
             return `<strong>Age of Rough (Reference)</strong><br>Most Recent Burn: ${recentAny}<br>Most Recent Rx Burn: ${recentRx}`;
           });
           layerControl.addOverlay(roughLayer, CFG.layers.ageOfRough.label);
@@ -486,7 +556,8 @@
 
       loadOperationalLayers();
 
-      map.on('click', (e) => {
+      // Click Anywhere on Map to Drop a Point Pin
+      map.on('click', async (e) => {
         if (selectedLayer && selectedLayer.setStyle) {
           selectedLayer.setStyle({ color: '#0284c7', weight: 1.5, fillOpacity: 0.18 });
           selectedLayer = null;
@@ -505,11 +576,39 @@
         const label = `Map Point (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
         document.getElementById('mapSelectionLabel').innerHTML = `Selected Point: <strong>${lat.toFixed(4)}, ${lng.toFixed(4)}</strong>`;
 
+        const fireHistory = await fetchPointFireHistory(lat, lng);
+
         broadcastFeatureToTabs({
           unit: label,
           name: label,
-          geometry: { x: lng, y: lat }
+          geometry: { x: lng, y: lat },
+          fireHistory: fireHistory
         });
+      });
+
+      // Listen for Multi-Polygon Uploads from Multi-Unit Tab to Preview on Map
+      window.addEventListener('message', (event) => {
+        if (!event.data || event.data.type !== 'PREVIEW_UPLOADED_UNITS') return;
+        if (uploadedGeoJsonLayer) {
+          map.removeLayer(uploadedGeoJsonLayer);
+          uploadedGeoJsonLayer = null;
+        }
+        const units = event.data.units || [];
+        const features = units
+          .filter(u => u.rings?.length)
+          .map(u => ({
+            type: 'Feature',
+            properties: { name: u.name, acres: u.acres },
+            geometry: { type: 'Polygon', coordinates: u.rings }
+          }));
+        if (features.length > 0) {
+          uploadedGeoJsonLayer = L.geoJSON(features, {
+            style: { color: '#7c3aed', weight: 2, fillColor: '#a78bfa', fillOpacity: 0.25 }
+          }).addTo(map);
+          map.fitBounds(uploadedGeoJsonLayer.getBounds(), { padding: [30, 30] });
+          document.getElementById('mapSelectionLabel').innerHTML =
+            `Uploaded Batch: <strong>${features.length} burn unit(s)</strong> plotted on map.`;
+        }
       });
 
       window.clearMapSelection = function() {
@@ -520,6 +619,10 @@
         if (droppedPin) {
           map.removeLayer(droppedPin);
           droppedPin = null;
+        }
+        if (uploadedGeoJsonLayer) {
+          map.removeLayer(uploadedGeoJsonLayer);
+          uploadedGeoJsonLayer = null;
         }
         document.getElementById('mapSelectionLabel').innerText =
           'Click a burn unit polygon or click anywhere on the map to drop a pin.';
