@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Prescribed Fire Smoke Trajectory Model — Florida</title>
+  <title>Prescribed Fire Smoke Trajectory Model — USFS Region 8</title>
   <meta name="author" content="Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit">
   <script src="config.js"></script>
   <style>
@@ -22,6 +22,18 @@
       border: 1px solid #e2e8f0;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
       margin-bottom: 16px;
+    }
+    .history-pill-bar {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 10px;
+      margin-bottom: 12px;
+      font-size: 11.5px;
+      color: #334155;
+      gap: 14px;
+      flex-wrap: wrap;
     }
     .section-header {
       font-size: 11px;
@@ -87,7 +99,8 @@
     .conf-mod { background: #d97706; }
     .conf-low { background: #dc2626; }
 
-    .caution-banner { display: none; margin-top: 10px; padding: 7px 10px; background: #ffedd5; border: 1px solid #fdba74; border-radius: 5px; font-size: 11.5px; color: #7c2d12; line-height: 1.4; }
+    .info-banner { display: none; margin-top: 10px; padding: 8px 11px; background: #ffedd5; border: 1px solid #fdba74; border-radius: 5px; font-size: 11.5px; color: #7c2d12; line-height: 1.45; }
+    .info-banner a { color: #0078d4; font-weight: 700; text-decoration: underline; }
     .model-disclaimer { margin-top: 12px; padding: 7px 10px; background: #f8fafc; border-left: 3px solid #94a3b8; font-size: 11px; color: #64748b; line-height: 1.4; }
 
     .map-controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; gap: 6px; }
@@ -110,10 +123,10 @@
     .traj-section { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0; overflow-x: auto; }
     .traj-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
     .traj-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #475569; }
-    table.traj-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    table.traj-table th, table.traj-table td { border: 1px solid #e2e8f0; padding: 6px 7px; text-align: center; }
-    table.traj-table th { background: #f8fafc; font-size: 11px; }
-    .shift-badge { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10.5px; font-weight: 600; background: #fef3c7; color: #92400e; }
+    table.traj-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    table.traj-table th, table.traj-table td { border: 1px solid #e2e8f0; padding: 6px 5px; text-align: center; }
+    table.traj-table th { background: #f8fafc; font-size: 10.5px; }
+    .shift-badge { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 600; background: #fef3c7; color: #92400e; }
 
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 1000; align-items: center; justify-content: center; }
     .modal { background: #ffffff; padding: 20px; border-radius: 8px; max-width: 440px; width: 90%; }
@@ -126,9 +139,16 @@
 
   <!-- 1. UNIT & BURN PARAMETERS CARD -->
   <div class="card">
-    <h3 id="unit-title" style="margin:0 0 3px 0; font-size:17px; color:#0f172a;">Smoke Model — Florida</h3>
-    <div id="status" style="font-size: 12px; color: #64748b; margin-bottom: 14px;">
-      Select a unit on the map or enter Florida coordinates to model smoke trajectory.
+    <h3 id="unit-title" style="margin:0 0 3px 0; font-size:17px; color:#0f172a;">Smoke Model — USFS Region 8</h3>
+    <div id="status" style="font-size: 12px; color: #64748b; margin-bottom: 12px;">
+      Select a unit on the map or enter coordinates to model smoke trajectory.
+    </div>
+
+    <!-- Stand & Fuel History Pill Bar (Informational) -->
+    <div id="smoke-history-bar" class="history-pill-bar">
+      <div><strong>Last Burn (Any):</strong> <span id="smk-recent-burn">--</span></div>
+      <div><strong>Last Rx Burn:</strong> <span id="smk-recent-rx">--</span></div>
+      <div><strong>Years Since Burn:</strong> <span id="smk-yrs-since">--</span></div>
     </div>
 
     <details class="setup-details">
@@ -139,8 +159,8 @@
           <input type="file" id="fileInput" accept=".json,.geojson" onchange="handleFileUpload(event)" style="display:none;">
         </label>
         <div class="coord-box">
-          <div style="font-size: 11.5px; font-weight: 500; color: #475569;">Or Enter Lat/Lon Coordinates (Florida):</div>
-          <input type="text" id="coordInput" placeholder="e.g. 29.6516, -82.3248">
+          <div style="font-size: 11.5px; font-weight: 500; color: #475569;">Or Enter Lat/Lon Coordinates (USFS Region 8):</div>
+          <input type="text" id="coordInput" placeholder="e.g. 30.2516, -84.6248">
         </div>
       </div>
     </details>
@@ -232,7 +252,7 @@
       <div class="data-item"><div class="label">Daytime Plume Reach</div><div class="val" id="val-plume-dist">--</div></div>
       <div class="data-item"><div class="label">Mixing Height (Cap)</div><div class="val" id="val-mix-height">--</div></div>
       <div class="data-item"><div class="label">Dispersion Index (ADI)</div><div class="val" id="val-vent-index">--</div></div>
-      <div class="data-item"><div class="label">Peak LVORI (Caution)</div><div class="val" id="val-lvori">--</div></div>
+      <div class="data-item"><div class="label">Peak Night LVORI (Info)</div><div class="val" id="val-lvori">--</div></div>
       <div class="data-item"><div class="label">Night Drainage Direction</div><div class="val" id="val-drain-dir">--</div></div>
       <div class="data-item"><div class="label">Night Drainage Distance</div><div class="val" id="val-drain-dist">--</div></div>
     </div>
@@ -242,10 +262,10 @@
       <span id="conf-badge" class="conf-badge">--</span>
     </div>
 
-    <div id="smoke-lvori-banner" class="caution-banner"></div>
+    <div id="smoke-superfog-banner" class="info-banner"></div>
 
     <div class="model-disclaimer">
-      <strong>Disclaimer:</strong> Screening model (NWCG PMS 420-3 + Lavdas ADI) for situational awareness only. Not a substitute for an official NWS Spot Weather Forecast, Florida Forest Service authorization rules (F.A.C. 5I-2), or test fire observations.
+      <strong>Disclaimer:</strong> Screening model (NWCG PMS 420-3 + Lavdas ADI) for situational awareness only. Not a substitute for an official NWS Spot Weather Forecast, state smoke rules, or test fire observations.
     </div>
   </div>
 
@@ -283,7 +303,7 @@
 
     <div class="traj-section">
       <div class="traj-header">
-        <span class="traj-title">Hourly Plume Trajectory, ADI & LVORI</span>
+        <span class="traj-title">Hourly Plume Trajectory, Sky Cover, ADI & LVORI</span>
         <span style="font-size:11px; color:#64748b;" id="traj-reach-note">Plume levels off near mixing height cap</span>
       </div>
       <table class="traj-table" id="traj-table">
@@ -294,6 +314,7 @@
             <th>Shift</th>
             <th>Transport Wind</th>
             <th>Mixing Height</th>
+            <th>Sky Cover</th>
             <th>Lavdas ADI</th>
             <th>LVORI</th>
             <th id="th-reach-time">Est. Time to Reach</th>
@@ -313,9 +334,8 @@
   <div id="exportModal" class="modal-overlay" onclick="closeExportModal()">
     <div class="modal" onclick="event.stopPropagation()">
       <h4>Export Smoke Briefing Options</h4>
-      <label class="modal-option"><input type="checkbox" id="expSummary" checked> Dispersion Summary, ADI & LVORI Metrics</label>
+      <label class="modal-option"><input type="checkbox" id="expSummary" checked> Dispersion Summary, ADI & Peak Night LVORI</label>
       <label class="modal-option"><input type="checkbox" id="expTrajTable" checked> Hourly Trajectory Table</label>
-      <label class="modal-option"><input type="checkbox" id="expWui" checked> Include WUI Overlay</label>
       <label class="modal-option"><input type="checkbox" id="expSatMap" checked> Satellite Map Preview</label>
       <label class="modal-option"><input type="checkbox" id="expTopoMap" checked> Topographic Map Preview</label>
       <div class="modal-btn-row">
@@ -327,11 +347,12 @@
 
   <script>
     const CFG = window.RX_TOOL_CONFIG || {
+      superFogUrl: "https://superfog.rxsmoke.org/",
       attribution: {
         prefix: "Developed for situational awareness by the ",
         orgName: "Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit",
         orgUrl: "https://dfpc.colorado.gov/sections/wildland-fire-management",
-        partnerSuffix: " in collaboration with USFS Southern Region - Florida."
+        partnerSuffix: " in collaboration with USFS Southern Region (Region 8)."
       }
     };
 
@@ -352,7 +373,7 @@
     let forecastSource = 'nws';
     let currentRings = null;
     let isUploadedUnit = false;
-    let activeUnitLabel = sanitizeUnitName(rawUnit ? decodeURIComponent(rawUnit) : null) || 'Smoke Model — Florida';
+    let activeUnitLabel = sanitizeUnitName(rawUnit ? decodeURIComponent(rawUnit) : null) || 'Smoke Model — USFS Region 8';
     let currentBasemap = 'sat';
     let currentBboxStr = '';
     let lastModelResult = null;
@@ -366,11 +387,24 @@
       document.getElementById('ignitionDate').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     })();
 
+    function updateSmokeHistoryBar(fh) {
+      const bar = document.getElementById('smoke-history-bar');
+      if (!fh || (!fh.recentBurnDate && !fh.recentRxDate && !fh.yearsSinceBurn)) {
+        bar.style.display = 'none';
+        return;
+      }
+      document.getElementById('smk-recent-burn').innerText = fh.recentBurnDate || 'N/A';
+      document.getElementById('smk-recent-rx').innerText = fh.recentRxDate || 'N/A';
+      document.getElementById('smk-yrs-since').innerText = fh.yearsSinceBurn ? `${fh.yearsSinceBurn} yrs` : 'N/A';
+      bar.style.display = 'flex';
+    }
+
     document.getElementById('coordInput').addEventListener('input', () => {
       currentRings = null;
       isUploadedUnit = false;
-      activeUnitLabel = 'Custom Florida Coordinates';
+      activeUnitLabel = 'Custom Coordinates';
       document.getElementById('unit-title').innerText = activeUnitLabel;
+      updateSmokeHistoryBar(null);
     });
 
     function handleBurnTypeChange() {
@@ -522,7 +556,7 @@
       return Math.max(1, Math.min(10, rhScore + adiScore));
     }
 
-    function getFloridaAdiRating(adi, isDay) {
+    function getAdiRating(adi, isDay) {
       if (isDay) {
         if (adi <= 20) return { label: 'Poor', short: 'Poor', cls: 'val-poor' };
         if (adi <= 40) return { label: 'Poor-Fair', short: 'Poor-Fair', cls: 'val-fair' };
@@ -567,7 +601,7 @@
           const features = (await res.json()).features || [];
           if (features.length > 0) {
             const chosen = features.find(f => f.attributes?.GNIS_NAME?.trim()) || features[0];
-            const channelName = chosen.attributes?.GNIS_NAME?.trim() || 'Local Creek / Swamp Drainage';
+            const channelName = chosen.attributes?.GNIS_NAME?.trim() || 'Local Creek / Lowland Drainage';
             const path = chosen.geometry?.paths?.[0];
             if (path?.length >= 2) {
               const bearing = Math.round(calculateBearing(path[0][1], path[0][0], path[path.length - 1][1], path[path.length - 1][0]));
@@ -576,7 +610,7 @@
           }
         }
       } catch (e) {}
-      return { bearing: 180, channelName: 'Local Lowland / Swamp Drainage' };
+      return { bearing: 180, channelName: 'Local Lowland Drainage' };
     }
 
     function buildManualSpotSamples(windowStart, durationHrs) {
@@ -589,7 +623,7 @@
           const mixFt = parseFloat(tr.querySelector('.sp-mix')?.value);
           if (isNaN(spdMph) || dirDeg === null || isNaN(mixFt)) throw new Error(`Enter valid Spot inputs for hour ${idx + 1}.`);
           const sampleDate = new Date(windowStart.getTime() + idx * 3600000);
-          samples.push({ sampleDate, timeLabel: sampleDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), spdMph, spdKt: spdMph * 0.868976, dirDeg, downwindDeg: (dirDeg + 180) % 360, mixFt, rh: 55 });
+          samples.push({ sampleDate, timeLabel: sampleDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), spdMph, spdKt: spdMph * 0.868976, dirDeg, downwindDeg: (dirDeg + 180) % 360, mixFt, skyCov: 30, rh: 55 });
         });
       } else {
         const spdMph = parseFloat(document.getElementById('spotWindMph').value);
@@ -601,7 +635,7 @@
         for (let h = 0; h < durationHrs; h++) {
           const sampleDate = new Date(windowStart.getTime() + h * 3600000);
           const dirDeg = interpolateAngle(startDirDeg, endDirDeg, durationHrs > 1 ? h / (durationHrs - 1) : 0);
-          samples.push({ sampleDate, timeLabel: sampleDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), spdMph, spdKt: spdMph * 0.868976, dirDeg, downwindDeg: (dirDeg + 180) % 360, mixFt, rh: 55 });
+          samples.push({ sampleDate, timeLabel: sampleDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), spdMph, spdKt: spdMph * 0.868976, dirDeg, downwindDeg: (dirDeg + 180) % 360, mixFt, skyCov: 30, rh: 55 });
         }
       }
       return samples;
@@ -615,7 +649,7 @@
 
       try {
         let coords = currentRings?.length ? calculateRingsCentroid(currentRings) : parseSmartCoordinates(document.getElementById('coordInput').value);
-        if (!coords) { statusEl.innerText = "Select a unit on the map or enter valid Florida coordinates."; return; }
+        if (!coords) { statusEl.innerText = "Select a unit on the map or enter valid coordinates."; return; }
         const { lat, lon } = coords;
         document.getElementById('coordInput').value = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
 
@@ -628,6 +662,7 @@
         const windowStart = new Date(y, m - 1, d, startHour, 0, 0);
 
         let hourlySamples = [];
+        let overnightSamples = [];
         let drainageInfo = null;
         const isSpotMode = (forecastSource === 'spot');
 
@@ -641,7 +676,7 @@
             s.lvoriVal = computeLvori(s.adiVal, s.rh);
           });
         } else {
-          statusEl.innerText = "Querying NWS gridded dispersion, LVORI & USGS hydrography...";
+          statusEl.innerText = "Querying NWS gridded dispersion, Sky Cover, LVORI & USGS hydrography...";
           const [ptRes, nhdRes] = await Promise.all([
             fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`),
             queryNighttimeDrainage(lat, lon)
@@ -663,13 +698,14 @@
           const sfcWindVals = gridData.properties?.windSpeed?.values || [];
           const rhVals = gridData.properties?.relativeHumidity?.values || [];
 
-          for (let h = 0; h < durationHrs; h++) {
+          for (let h = 0; h < 24; h++) {
             const sampleDate = new Date(windowStart.getTime() + h * 3600000);
             const sampleMs = sampleDate.getTime();
             const spdKmh = getValueForTime(tWindSpeedVals, sampleMs);
             const dirDeg = getValueForTime(tWindDirVals, sampleMs);
             const mixM = getValueForTime(mixHeightVals, sampleMs);
-            const skyCov = getValueForTime(skyCoverVals, sampleMs);
+            const skyCovRaw = getValueForTime(skyCoverVals, sampleMs);
+            const skyCov = skyCovRaw !== null ? Math.round(skyCovRaw) : null;
             const sfcKmh = getValueForTime(sfcWindVals, sampleMs);
             const rhVal = getValueForTime(rhVals, sampleMs);
             const directNwsAdi = getValueForTime(dispersionVals, sampleMs);
@@ -685,7 +721,11 @@
               const isDaytime = solarElevDeg > 0;
               const adiVal = (directNwsAdi !== null && !isNaN(directNwsAdi)) ? Math.round(directNwsAdi) : computeLavdasAdi(mixM, spdKmh, sfcKmh, skyCov, solarElevDeg);
               const lvoriVal = (directNwsLvori !== null && !isNaN(directNwsLvori)) ? Math.round(directNwsLvori) : computeLvori(adiVal, rhVal);
-              hourlySamples.push({ sampleDate, timeLabel, spdMph, spdKt, dirDeg, downwindDeg, mixFt, adiVal, lvoriVal, isDaytime });
+              const sfcMph = sfcKmh !== null ? sfcKmh * 0.621371 : spdMph;
+
+              const rec = { sampleDate, timeLabel, spdMph, spdKt, sfcMph, dirDeg, downwindDeg, mixFt, skyCov, rhVal, adiVal, lvoriVal, isDaytime };
+              if (h < durationHrs) hourlySamples.push(rec);
+              if (!isDaytime) overnightSamples.push(rec);
             }
           }
           if (!hourlySamples.length) throw new Error("Local NWS office does not offer Mixing Height / Transport Wind forecast at this moment.");
@@ -713,11 +753,19 @@
 
         const avgAdi = Math.round(hourlySamples.reduce((s, x) => s + (x.adiVal || 0), 0) / hourlySamples.length);
         const majorityDay = hourlySamples.filter(x => x.isDaytime).length >= (hourlySamples.length / 2);
-        const rating = getFloridaAdiRating(avgAdi, majorityDay);
+        const rating = getAdiRating(avgAdi, majorityDay);
         const isPoorDisp = majorityDay ? (avgAdi <= 20) : (avgAdi <= 2);
 
-        const validLvori = hourlySamples.map(x => x.lvoriVal).filter(v => v !== null);
-        const peakLvori = validLvori.length ? Math.max(...validLvori) : null;
+        const nightPool = overnightSamples.length > 0 ? overnightSamples : hourlySamples;
+        const validNightLvori = nightPool.map(x => x.lvoriVal).filter(v => v !== null);
+        const peakNightLvori = validNightLvori.length ? Math.max(...validNightLvori) : null;
+
+        const superFogMatches = nightPool.filter(x =>
+          (x.rhVal !== null && x.rhVal >= 90) &&
+          (x.sfcMph !== null && x.sfcMph <= 6) &&
+          (x.skyCov === null || x.skyCov <= 45) &&
+          (x.lvoriVal !== null && x.lvoriVal >= 8)
+        );
 
         let confText = '', confClass = 'conf-high';
         if (avgWindMph < 9) { confText = 'Low (Light & variable winds < 9 mph)'; confClass = 'conf-low'; }
@@ -749,14 +797,16 @@
         ventEl.className = `val ${rating.cls}`;
 
         const lvoriValEl = document.getElementById('val-lvori');
-        lvoriValEl.innerText = peakLvori !== null ? `${peakLvori}/10 (${peakLvori >= 8 ? 'High Fog Risk' : (peakLvori >= 6 ? 'Mod Caution' : 'Low')})` : 'N/A';
-        lvoriValEl.className = `val ${peakLvori >= 8 ? 'val-poor' : (peakLvori >= 6 ? 'val-fair' : 'val-good')}`;
+        lvoriValEl.innerText = peakNightLvori !== null ? `${peakNightLvori}/10 (${peakNightLvori >= 8 ? 'High Fog Risk' : (peakNightLvori >= 6 ? 'Mod Caution' : 'Low')})` : 'N/A';
+        lvoriValEl.className = `val ${peakNightLvori >= 8 ? 'val-poor' : (peakNightLvori >= 6 ? 'val-fair' : 'val-good')}`;
 
-        const lvoriBanner = document.getElementById('smoke-lvori-banner');
-        if (peakLvori !== null && peakLvori >= 7) {
-          lvoriBanner.style.display = 'block';
-          lvoriBanner.innerHTML = `<strong>Roadway Visibility / Super-Fog Caution (Non-Blocking):</strong> Peak <strong>LVORI ${peakLvori}/10</strong> during burn/post-burn window — monitor nearby highways and low-lying drainages for dense fog/smoke.`;
-        } else lvoriBanner.style.display = 'none';
+        const sfBanner = document.getElementById('smoke-superfog-banner');
+        if (superFogMatches.length > 0) {
+          sfBanner.style.display = 'block';
+          sfBanner.innerHTML = `<strong>Informational Super-Fog Match (${superFogMatches.length} post-burn overnight hr(s)):</strong> Overnight forecast conditions match Super-Fog screening thresholds (RH ≥ 90%, light winds ≤ 6 mph, clear/mostly clear skies, and Night LVORI ≥ 8). Consider running the <a href="${CFG.superFogUrl || 'https://superfog.rxsmoke.org/'}" target="_blank" rel="noopener noreferrer">USFS Super-Fog Model (superfog.rxsmoke.org) ↗</a> to evaluate potential roadway visibility impacts.`;
+        } else {
+          sfBanner.style.display = 'none';
+        }
 
         document.getElementById('val-drain-dir').innerText = `${drainageInfo.bearing}° (${degToCardinal(drainageInfo.bearing)})`;
         document.getElementById('val-drain-dist').innerText = `${drainDistMiles} miles down drainage`;
@@ -796,7 +846,7 @@
           const sign = delta > 0 ? '+' : '';
           shiftHtml = Math.abs(delta) >= 15 ? `<span class="shift-badge">${sign}${delta}° shift</span>` : `<span style="color:#64748b;">${sign}${delta}°</span>`;
         }
-        const r = s.adiVal !== null ? getFloridaAdiRating(s.adiVal, s.isDaytime) : { short: 'N/A', cls: '' };
+        const r = s.adiVal !== null ? getAdiRating(s.adiVal, s.isDaytime) : { short: 'N/A', cls: '' };
         const lvoriHtml = s.lvoriVal !== null ? `<span class="${s.lvoriVal >= 8 ? 'val-poor' : (s.lvoriVal >= 6 ? 'val-fair' : '')}" style="font-weight:600;">${s.lvoriVal}/10</span>` : 'N/A';
 
         const tr = document.createElement('tr');
@@ -804,9 +854,10 @@
           <td><strong>${s.timeLabel}</strong></td>
           <td>${Math.round(s.downwindDeg)}° (${degToCardinal(s.downwindDeg)})</td>
           <td>${shiftHtml}</td>
-          <td>${Math.round(s.spdMph)} mph <span style="color:#64748b; font-size:11px;">(from ${degToCardinal(s.dirDeg)})</span></td>
-          <td>${Math.round(s.mixFt).toLocaleString()} ft AGL</td>
-          <td class="${r.cls}"><strong>${s.adiVal ?? 'N/A'}</strong> <span style="font-size:10.5px;">(${r.short})</span></td>
+          <td>${Math.round(s.spdMph)} mph <span style="color:#64748b; font-size:10.5px;">(from ${degToCardinal(s.dirDeg)})</span></td>
+          <td>${Math.round(s.mixFt).toLocaleString()} ft</td>
+          <td>${s.skyCov !== null ? s.skyCov + '%' : '--'}</td>
+          <td class="${r.cls}"><strong>${s.adiVal ?? 'N/A'}</strong> <span style="font-size:10px;">(${r.short})</span></td>
           <td>${lvoriHtml}</td>
           <td><strong>${formatTravelTime(plumeDistMiles, s.spdMph)}</strong></td>
         `;
@@ -908,11 +959,14 @@
       if (!event.data) return;
       try {
         const payload = (typeof event.data === 'string') ? JSON.parse(event.data) : event.data;
+        if (payload.type === 'PREVIEW_UPLOADED_UNITS') return;
         const geom = payload.geometry || payload.rings;
         const attrs = payload.attributes || {};
         const pName = sanitizeUnitName(attrs.UNIT_NAME || attrs.Name || attrs.name || payload.unit || payload.name);
         if (pName) { activeUnitLabel = pName; document.getElementById('unit-title').innerText = activeUnitLabel; }
         if (payload.acres && document.getElementById('burnType').value === 'broadcast') document.getElementById('unitSize').value = payload.acres;
+        updateSmokeHistoryBar(payload.fireHistory || null);
+
         if (payload.rings?.length) {
           isUploadedUnit = false;
           currentRings = payload.rings;
@@ -949,7 +1003,7 @@
           h2 { margin: 0 0 4px 0; font-size: 19px; }
           .meta { color: #475569; margin-bottom: 12px; border-bottom: 2px solid #1e293b; padding-bottom: 6px; }
           .sec { font-size: 11px; font-weight: bold; text-transform: uppercase; border-bottom: 1px solid #94a3b8; padding-bottom: 3px; margin: 14px 0 8px 0; }
-          table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 14px; }
+          table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 14px; }
           th, td { border: 1px solid #cbd5e1; padding: 5px; text-align: center; }
           th { background: #f1f5f9; }
           .map-wrap { position: relative; width: 100%; max-width: 600px; margin: 10px auto; }
@@ -957,11 +1011,11 @@
           .map-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
           .footer { margin-top: 16px; padding-top: 8px; border-top: 1px solid #cbd5e1; font-size: 10.5px; color: #555; }
         </style></head><body>
-          <h2>${title}: Florida Smoke Trajectory Briefing</h2>
+          <h2>${title}: USFS Region 8 Smoke Trajectory Briefing</h2>
           <div class="meta">Coordinates: ${document.getElementById('coordInput').value} | Generated: ${new Date().toLocaleString()}</div>
           <div class="sec">Dispersion Summary</div>
           <p>${lastModelResult.summaryNarrative}</p>
-          ${document.getElementById('expTrajTable').checked ? `<div class="sec">Hourly Trajectory, ADI & LVORI</div>${document.getElementById('traj-table').outerHTML}` : ''}
+          ${document.getElementById('expTrajTable').checked ? `<div class="sec">Hourly Trajectory, Sky Cover, ADI & LVORI</div>${document.getElementById('traj-table').outerHTML}` : ''}
           ${document.getElementById('expSatMap').checked ? `<div class="sec">Satellite Preview</div><div class="map-wrap"><img src="${satUrl}">${svgHtml}</div>` : ''}
           ${document.getElementById('expTopoMap').checked ? `<div class="sec">Topographic Preview</div><div class="map-wrap"><img src="${topoUrl}">${svgHtml}</div>` : ''}
           <div class="footer">${footerText}</div>
