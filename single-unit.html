@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Prescription Weather Evaluator — Florida</title>
+  <title>Prescription Weather Evaluator — USFS Region 8</title>
   <meta name="author" content="Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit">
   <script src="config.js"></script>
   <style>
@@ -82,12 +82,6 @@
       box-sizing: border-box;
     }
     .rx-field select { padding: 6px 8px; cursor: pointer; }
-    .rx-field input:focus,
-    .rx-field select:focus {
-      outline: none;
-      border-color: #0078d4;
-      box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.12);
-    }
     .custom-select-btn {
       padding: 7px 8px;
       font-size: 12.5px;
@@ -138,17 +132,8 @@
       border-radius: 6px;
       border: 1px solid #e2e8f0;
     }
-    details.setup-details summary {
-      font-size: 12px;
-      font-weight: 500;
-      color: #475569;
-      cursor: pointer;
-    }
-    .setup-content {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid #e2e8f0;
-    }
+    details.setup-details summary { font-size: 12px; font-weight: 500; color: #475569; cursor: pointer; }
+    .setup-content { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
     .file-upload-btn {
       display: inline-block;
       background: #ffffff;
@@ -191,27 +176,32 @@
     button.export-btn { background: #198754; margin-top: 4px; margin-bottom: 16px; }
     button.export-btn:hover { background: #157347; }
 
-    /* Caution Banners (Non-Blocking) */
-    .caution-banner {
+    /* Informational Callout Banners (Non-Blocking) */
+    .info-banner {
       display: none;
       font-size: 11.5px;
       color: #92400e;
       background: #fef3c7;
       border: 1px solid #fcd34d;
-      padding: 7px 10px;
+      padding: 8px 11px;
       border-radius: 5px;
       margin-top: 8px;
       width: 100%;
       box-sizing: border-box;
-      line-height: 1.4;
+      line-height: 1.45;
     }
-    .caution-banner.visibility {
+    .info-banner.superfog {
       color: #7c2d12;
       background: #ffedd5;
       border-color: #fdba74;
     }
+    .info-banner a {
+      color: #0078d4;
+      font-weight: 700;
+      text-decoration: underline;
+    }
 
-    /* Ground & Drought Conditions Strip */
+    /* Ground, Drought & Fire History Strip */
     .ground-banner {
       display: none;
       background: #f8fafc;
@@ -229,6 +219,16 @@
       flex-wrap: wrap;
       gap: 10px 18px;
     }
+    .history-row {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 11.5px;
+      color: #334155;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
     .ground-stat { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .ground-stat .g-label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b; letter-spacing: 0.4px; }
     .ground-stat .g-val { font-size: 13px; font-weight: 600; color: #0f172a; }
@@ -241,13 +241,12 @@
       color: #0f172a;
     }
     .kbdi-link { font-size: 11px; color: #0078d4; text-decoration: none; font-weight: 600; }
-    .kbdi-link:hover { text-decoration: underline; }
 
     /* 7-Day Cards */
     .day-cards-header { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 10px 0; }
     .day-cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
       gap: 8px;
       margin-bottom: 12px;
     }
@@ -292,8 +291,11 @@
       display: inline-block;
       margin-bottom: 5px;
     }
-    .day-card .day-stats { font-size: 11px; color: #475569; line-height: 1.3; font-weight: 500; }
-    .day-card .lvori-sub { font-size: 9.5px; color: #b45309; font-weight: 700; margin-top: 3px; }
+    .day-card .day-stats { font-size: 11px; color: #475569; line-height: 1.35; font-weight: 500; }
+    .day-card .lvori-sub { font-size: 9.5px; font-weight: 700; margin-top: 3px; padding: 1px 4px; border-radius: 3px; display: inline-block; }
+    .lvori-sub.high { background: #ffedd5; color: #9a3412; }
+    .lvori-sub.mod  { background: #fef3c7; color: #92400e; }
+    .lvori-sub.low  { background: #f1f5f9; color: #64748b; }
 
     .hourly-toggle-bar { margin-top: 10px; text-align: center; }
     .hourly-toggle-btn {
@@ -308,17 +310,16 @@
       cursor: pointer;
       margin: 0;
     }
-    .hourly-toggle-btn:hover { background: #f1f5f9; border-color: #94a3b8; color: #0f172a; }
 
     /* Matrix Table */
     #matrix-container { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; background: #ffffff; margin-top: 10px; font-size: 12px; }
-    th, td { border: 1px solid #e2e8f0; padding: 7px 6px; text-align: center; }
-    th { background: #f8fafc; color: #475569; font-weight: 600; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; background: #ffffff; margin-top: 10px; font-size: 11.5px; }
+    th, td { border: 1px solid #e2e8f0; padding: 6px 5px; text-align: center; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; font-size: 10.5px; }
     .cell-pass { background-color: #dcfce7 !important; color: #166534 !important; font-weight: 600; }
     .cell-fail { background-color: #fee2e2 !important; color: #991b1b !important; font-weight: 600; }
     .cell-warn { background-color: #fef3c7 !important; color: #92400e !important; font-weight: 600; }
-    .lvori-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 11px; }
+    .lvori-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; font-weight: 600; font-size: 10.5px; }
     .lvori-low { background: #f1f5f9; color: #475569; }
     .lvori-mod { background: #fef3c7; color: #92400e; }
     .lvori-high { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
@@ -332,18 +333,16 @@
     /* Map Preview */
     .map-controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
     .map-btn-group { display: flex; gap: 6px; }
-    .map-toggle-btn { padding: 4px 10px; font-size: 12px; font-weight: 500; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 5px; cursor: pointer; width: auto !important; margin: 0 !important; }
+    .map-toggle-btn { padding: 4px 10px; font-size: 12px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 5px; cursor: pointer; width: auto !important; margin: 0 !important; }
     .map-toggle-btn.active { background: #0078d4; border-color: #0078d4; color: #ffffff; }
     .map-container { display: none; }
     .map-frame { position: relative; width: 100%; max-width: 600px; margin: 0 auto; }
-    .map-frame img { width: 100%; height: auto; border: 1px solid #cbd5e1; border-radius: 6px; display: block; }
-    .map-frame svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+    .map-frame img { width: 100%; display: block; border: 1px solid #cbd5e1; border-radius: 6px; }
+    .map-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-    /* Modal */
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 1000; align-items: center; justify-content: center; }
-    .modal { background: #ffffff; padding: 20px; border-radius: 8px; max-width: 440px; width: 90%; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2); }
-    .modal h4 { margin: 0 0 8px 0; font-size: 16px; }
-    .modal-option { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; color: #334155; cursor: pointer; }
+    .modal { background: #ffffff; padding: 20px; border-radius: 8px; max-width: 440px; width: 90%; }
+    .modal-option { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; cursor: pointer; }
     .modal-btn-row { display: flex; gap: 8px; margin-top: 16px; }
     .modal-btn-row button { margin: 0; }
   </style>
@@ -374,8 +373,8 @@
           <input type="file" id="fileInput" accept=".json,.geojson" onchange="handleFileUpload(event)" style="display:none;">
         </label>
         <div class="coord-box">
-          <div style="font-size: 11.5px; font-weight: 500; color: #475569;">Or Enter Lat/Lon Coordinates (Florida):</div>
-          <input type="text" id="coordInput" placeholder="e.g. 29.6516, -82.3248">
+          <div style="font-size: 11.5px; font-weight: 500; color: #475569;">Or Enter Lat/Lon Coordinates (USFS Region 8):</div>
+          <input type="text" id="coordInput" placeholder="e.g. 30.2516, -84.6248">
         </div>
       </div>
     </details>
@@ -390,7 +389,7 @@
       <div class="rx-field">Max Wind (mph)<input type="number" id="maxWind" placeholder="None"></div>
       <div class="rx-field">Max Gust (mph)<input type="number" id="maxGust" placeholder="None"></div>
 
-      <div class="rx-field"><span id="ventFieldLabel">Min Dispersion (ADI)</span>
+      <div class="rx-field"><span>Min Dispersion (ADI)</span>
         <select id="minVent">
           <option value="">Any (None)</option>
           <option value="6">Night Certified (ADI ≥6)</option>
@@ -423,27 +422,35 @@
       </div>
     </div>
 
-    <div id="adi-80-select-caution" class="caution-banner">
-      <strong>Control Caution (ADI &gt; 80):</strong> Daytime ADI values above 80 indicate very unstable air, rapid vertical mixing, and elevated spotting or holding difficulty.
+    <div id="adi-80-select-caution" class="info-banner">
+      <strong>Informational Note (ADI &gt; 80):</strong> Daytime ADI values above 80 indicate very unstable air, rapid vertical mixing, and potential spotting or holding difficulty.
     </div>
 
     <button id="evalBtn" onclick="handleEvaluateClick()">Evaluate 7-Day Forecast</button>
   </div>
 
-  <!-- 2. GROUND / DROUGHT CONDITIONS & 7-DAY OUTLOOK CARD -->
+  <!-- 2. GROUND / DROUGHT / FIRE HISTORY & 7-DAY OUTLOOK CARD -->
   <div id="outlook-card" class="card" style="display:none;">
     <div id="ground-banner" class="ground-banner">
       <div class="ground-banner-inner">
         <div class="ground-stat">
           <span class="g-label">KBDI Drought Index:</span>
           <input type="number" id="kbdiInput" class="kbdi-input" min="0" max="800" placeholder="0–800" oninput="updateKbdiBadge()">
-          <span class="g-val" id="kbdi-tier-label" style="font-size:12px; color:#475569;">Enter daily KBDI</span>
-          <a class="kbdi-link" href="https://weather.fdacs.gov/KBDI/" target="_blank" rel="noopener noreferrer">(FFS Map ↗)</a>
+          <span class="g-val" id="kbdi-tier-label" style="font-size:12px; color:#475569;">Enter local KBDI</span>
+          <a class="kbdi-link" href="https://weather.fdacs.gov/KBDI/" target="_blank" rel="noopener noreferrer">(FL KBDI Map ↗)</a>
         </div>
         <div class="ground-stat">
           <span class="g-label">7-Day Forecast Precip:</span>
           <span class="g-val" id="banner-forecast-precip">--</span>
         </div>
+      </div>
+
+      <!-- Stand & Fuel History Row (From USFS R8 Layers — Informational) -->
+      <div id="history-row" class="history-row">
+        <div><strong>Last Burn (Any):</strong> <span id="hist-recent-burn">--</span></div>
+        <div><strong>Last Rx Burn:</strong> <span id="hist-recent-rx">--</span></div>
+        <div><strong>Years Since Burn:</strong> <span id="hist-yrs-since">--</span></div>
+        <div><strong>Total MFRI:</strong> <span id="hist-mfri">--</span></div>
       </div>
     </div>
 
@@ -451,9 +458,9 @@
       <div class="day-cards-header">
         <div class="section-header first" style="width:100%; margin-bottom:4px;">7-Day Burn Window Outlook</div>
         <div id="active-rules-breadcrumb" style="font-size:11px; color:#64748b;"></div>
-        <div id="vent-unavailable-note" class="caution-banner"></div>
-        <div id="adi-80-forecast-note" class="caution-banner"></div>
-        <div id="lvori-caution-note" class="caution-banner visibility"></div>
+        <div id="vent-unavailable-note" class="info-banner"></div>
+        <div id="adi-80-forecast-note" class="info-banner"></div>
+        <div id="superfog-alert-note" class="info-banner superfog"></div>
       </div>
       <div class="day-cards-grid" id="day-cards-grid"></div>
 
@@ -476,10 +483,10 @@
             <th>Temp</th>
             <th>RH</th>
             <th>20ft Wind</th>
-            <th>Precip</th>
-            <th>Transport Wind</th>
+            <th>Sky / Precip</th>
+            <th>Trans. Wind</th>
             <th>Dispersion (ADI)</th>
-            <th>LVORI (Caution)</th>
+            <th>LVORI (Info)</th>
           </tr>
         </thead>
         <tbody id="matrix-body"></tbody>
@@ -529,8 +536,8 @@
       <h4>Export Report Options</h4>
       <p style="font-size:12.5px; color:#64748b; margin-bottom:12px;">Select data sections to include in your printed PDF report:</p>
       <label class="modal-option"><input type="checkbox" id="chkOnlyInRx"><span><strong>Only export burn windows</strong> (filter out out-of-prescription hours)</span></label>
-      <label class="modal-option"><input type="checkbox" id="chk7DaySummary" checked> 7-Day Outlook Cards, KBDI & Cautions</label>
-      <label class="modal-option"><input type="checkbox" id="chkMatrix" checked> Hourly Forecast Matrix (with ADI & LVORI)</label>
+      <label class="modal-option"><input type="checkbox" id="chk7DaySummary" checked> 7-Day Outlook Cards, KBDI, Fire History & Super-Fog Cautions</label>
+      <label class="modal-option"><input type="checkbox" id="chkMatrix" checked> Hourly Forecast Matrix (with Sky Cover, ADI & LVORI)</label>
       <label class="modal-option"><input type="checkbox" id="chkRaws" checked> Live Station & Fuel Moisture</label>
       <label class="modal-option"><input type="checkbox" id="chkSatMap" checked> Satellite Map Preview</label>
       <label class="modal-option"><input type="checkbox" id="chkTopoMap" checked> Topographic Map Preview</label>
@@ -543,6 +550,7 @@
 
   <script>
     const CFG = window.RX_TOOL_CONFIG || {
+      superFogUrl: "https://superfog.rxsmoke.org/",
       attribution: {
         prefix: "Developed for situational awareness by the ",
         orgName: "Colorado Division of Fire Prevention and Control (DFPC) - Intelligence Unit",
@@ -563,6 +571,7 @@
 
     let currentRings = null;
     let cachedCoords = null;
+    let currentFireHistory = null;
     let isUploadedUnit = false;
     let currentBasemap = 'sat';
     let currentBboxStr = '';
@@ -574,28 +583,33 @@
 
     document.getElementById('unit-title').innerText = activeUnitLabel;
 
+    function updateFireHistoryBanner(fh) {
+      currentFireHistory = fh;
+      const row = document.getElementById('history-row');
+      if (!fh || (!fh.recentBurnDate && !fh.recentRxDate && !fh.yearsSinceBurn && !fh.totalMfri)) {
+        row.style.display = 'none';
+        return;
+      }
+      document.getElementById('hist-recent-burn').innerText = fh.recentBurnDate || 'N/A';
+      document.getElementById('hist-recent-rx').innerText = fh.recentRxDate || 'N/A';
+      document.getElementById('hist-yrs-since').innerText = fh.yearsSinceBurn ? `${fh.yearsSinceBurn} yrs` : 'N/A';
+      document.getElementById('hist-mfri').innerText = fh.totalMfri ? `${fh.totalMfri} yrs` : 'N/A';
+      row.style.display = 'flex';
+    }
+
     function updateKbdiBadge() {
       const raw = document.getElementById('kbdiInput').value.trim();
       const lbl = document.getElementById('kbdi-tier-label');
       if (raw === '' || isNaN(raw)) {
-        lbl.innerText = 'Enter daily KBDI';
+        lbl.innerText = 'Enter local KBDI';
         lbl.style.color = '#475569';
         return;
       }
       const v = Math.max(0, Math.min(800, parseInt(raw, 10)));
-      if (v < 200) {
-        lbl.innerText = `Low (${v}) — Moist upper litter`;
-        lbl.style.color = '#15803d';
-      } else if (v < 400) {
-        lbl.innerText = `Moderate (${v}) — Normal seasonal drying`;
-        lbl.style.color = '#0369a1';
-      } else if (v < 600) {
-        lbl.innerText = `High (${v}) — Duff & organic involvement`;
-        lbl.style.color = '#b45309';
-      } else {
-        lbl.innerText = `Severe (${v}) — High muck/smoldering caution`;
-        lbl.style.color = '#b91c1c';
-      }
+      if (v < 200) { lbl.innerText = `Low (${v}) — Moist upper litter`; lbl.style.color = '#15803d'; }
+      else if (v < 400) { lbl.innerText = `Moderate (${v}) — Normal seasonal drying`; lbl.style.color = '#0369a1'; }
+      else if (v < 600) { lbl.innerText = `High (${v}) — Duff & organic involvement`; lbl.style.color = '#b45309'; }
+      else { lbl.innerText = `Severe (${v}) — High muck/smoldering potential`; lbl.style.color = '#b91c1c'; }
     }
 
     function updateAdi80SelectBanner() {
@@ -618,10 +632,11 @@
       currentRings = null;
       isUploadedUnit = false;
       cachedHourlyRecords = [];
+      updateFireHistoryBanner(null);
     });
 
     /* Watchlist */
-    const STORAGE_KEY = 'rx_weather_fl_watchlist';
+    const STORAGE_KEY = 'rx_weather_r8_watchlist';
     let pendingDeleteUnit = null;
     let deleteConfirmTimer = null;
 
@@ -639,12 +654,13 @@
       });
     }
     function saveCurrentToWatchlist() {
-      const currentName = activeUnitLabel && activeUnitLabel !== 'Unit Weather Forecast' ? activeUnitLabel : 'Custom FL Unit';
+      const currentName = activeUnitLabel && activeUnitLabel !== 'Unit Weather Forecast' ? activeUnitLabel : 'Custom R8 Unit';
       const list = getWatchlist();
       list[currentName] = {
         name: currentName,
         coords: document.getElementById('coordInput').value,
         rings: currentRings,
+        fireHistory: currentFireHistory,
         minTemp: document.getElementById('minTemp').value,
         maxTemp: document.getElementById('maxTemp').value,
         minRH: document.getElementById('minRH').value,
@@ -688,6 +704,7 @@
       currentRings = u.rings || null;
       isUploadedUnit = !!currentRings;
       cachedHourlyRecords = [];
+      updateFireHistoryBanner(u.fireHistory || null);
       document.getElementById('minTemp').value = u.minTemp || '';
       document.getElementById('maxTemp').value = u.maxTemp || '';
       document.getElementById('minRH').value = u.minRH || '';
@@ -747,7 +764,7 @@
       if (!isOpen) renderMatrixRows();
     }
 
-    /* Geometry, Lavdas ADI & LVORI Helpers */
+    /* Geometry, Lavdas ADI, LVORI & Super-Fog Helpers */
     function sanitizeUnitName(name) {
       if (!name) return null;
       const s = String(name).trim();
@@ -837,9 +854,7 @@
       const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
       const trueSolarMin = (utcHours * 60 + eqTime + 4 * lon + 1440) % 1440;
       const hourAngleDeg = (trueSolarMin / 4) < 0 ? (trueSolarMin / 4) + 180 : (trueSolarMin / 4) - 180;
-      const haRad = hourAngleDeg * Math.PI / 180;
-      const latRad = lat * Math.PI / 180;
-      const cosZenith = Math.sin(latRad) * Math.sin(decl) + Math.cos(latRad) * Math.cos(decl) * Math.cos(haRad);
+      const cosZenith = Math.sin(lat * Math.PI / 180) * Math.sin(decl) + Math.cos(lat * Math.PI / 180) * Math.cos(decl) * Math.cos(hourAngleDeg * Math.PI / 180);
       return 90 - (Math.acos(Math.max(-1, Math.min(1, cosZenith))) * 180 / Math.PI);
     }
 
@@ -867,30 +882,28 @@
       return Math.max(1, Math.round(rawAdi));
     }
 
-    /* Lavdas & Achtemeier Low Visibility Occurrence Risk Index (LVORI 1–10) */
     function computeLvori(adi, rh) {
       if (adi === null || rh === null || isNaN(adi) || isNaN(rh)) return null;
-      // Combines atmospheric dispersion stagnation (low ADI) with high moisture (RH)
-      let rhScore = 1;
-      if (rh >= 95) rhScore = 5;
-      else if (rh >= 90) rhScore = 4;
-      else if (rh >= 80) rhScore = 3;
-      else if (rh >= 70) rhScore = 2;
-
-      let adiScore = 1;
-      if (adi <= 3) adiScore = 5;
-      else if (adi <= 6) adiScore = 4;
-      else if (adi <= 12) adiScore = 3;
-      else if (adi <= 20) adiScore = 2;
-
+      const rhScore = rh >= 95 ? 5 : (rh >= 90 ? 4 : (rh >= 80 ? 3 : (rh >= 70 ? 2 : 1)));
+      const adiScore = adi <= 3 ? 5 : (adi <= 6 ? 4 : (adi <= 12 ? 3 : (adi <= 20 ? 2 : 1)));
       return Math.max(1, Math.min(10, rhScore + adiScore));
+    }
+
+    // Super-Fog Screening Criteria (Lavdas & Achtemeier / superfog.rxsmoke.org)
+    function isSuperFogCondition(r) {
+      if (r.isDaytime) return false;
+      const highRh = r.rh !== null && r.rh >= 90;
+      const lightWind = r.wind !== null && r.wind <= 6;
+      const radiationalSky = r.skyCover === null || r.skyCover <= 45;
+      const highLvori = r.lvoriValue !== null && r.lvoriValue >= 8;
+      return highRh && lightWind && radiationalSky && highLvori;
     }
 
     function getLvoriBadgeHtml(lvori) {
       if (lvori === null || isNaN(lvori)) return '<span style="color:#94a3b8;">--</span>';
-      if (lvori >= 8) return `<span class="lvori-pill lvori-high">${lvori}/10 (High Fog Risk)</span>`;
-      if (lvori >= 6) return `<span class="lvori-pill lvori-mod">${lvori}/10 (Mod Caution)</span>`;
-      return `<span class="lvori-pill lvori-low">${lvori}/10 (Low)</span>`;
+      if (lvori >= 8) return `<span class="lvori-pill lvori-high">${lvori}/10</span>`;
+      if (lvori >= 6) return `<span class="lvori-pill lvori-mod">${lvori}/10</span>`;
+      return `<span class="lvori-pill lvori-low">${lvori}/10</span>`;
     }
 
     function getFloridaAdiCategory(adi, isDay) {
@@ -1025,7 +1038,7 @@
       try {
         let coords = currentRings?.length ? calculateRingsCentroid(currentRings) : parseSmartCoordinates(document.getElementById('coordInput').value);
         if (!coords) {
-          document.getElementById('status').innerText = "Select a unit on the map or enter valid Florida coordinates (e.g., 29.6516, -82.3248).";
+          document.getElementById('status').innerText = "Select a unit on the map or enter valid coordinates.";
           return;
         }
         const { lat, lon } = coords;
@@ -1069,7 +1082,8 @@
 
           const mHeightMeters = getValueForTime(mixingHeightVals, pTime);
           const tWindKmh = getValueForTime(transportWindVals, pTime);
-          const skyCover = getValueForTime(skyCoverVals, pTime);
+          const skyCoverRaw = getValueForTime(skyCoverVals, pTime);
+          const skyCover = skyCoverRaw !== null ? Math.round(skyCoverRaw) : null;
           const directNwsAdi = getValueForTime(dispersionVals, pTime);
           const directNwsLvori = getValueForTime(lvoriVals, pTime);
           const tWindMph = tWindKmh !== null ? Math.round(tWindKmh * 0.621371) : null;
@@ -1087,7 +1101,7 @@
           return {
             pTime, temp, wind, windDirRaw, windDirSector, gust,
             windDisplay: p.windGust ? `${p.windSpeed} ${windDirRaw} (G${parseInt(p.windGust)})` : `${p.windSpeed} ${windDirRaw}`,
-            rh, pop, rainIn, tWindMph, adiValue, lvoriValue, isDaytime
+            rh, pop, rainIn, skyCover, tWindMph, adiValue, lvoriValue, isDaytime
           };
         });
 
@@ -1138,23 +1152,26 @@
         ventNoteEl.style.display = 'none';
       }
 
-      // Non-blocking cautions for ADI > 80 and High LVORI (7–10)
+      // Informational Alert 1: ADI > 80 Control Caution
       const highAdiHours = cachedHourlyRecords.filter(r => r.isDaytime && r.adiValue !== null && r.adiValue > 80);
       const adi80El = document.getElementById('adi-80-forecast-note');
       if (highAdiHours.length > 0) {
         adi80El.style.display = 'block';
-        adi80El.innerHTML = `<strong>High-ADI Control Caution:</strong> ${highAdiHours.length} daytime forecast hour(s) exceed <strong>ADI 80</strong> — watch for rapid vertical mixing, spotting, and holding challenges.`;
+        adi80El.innerHTML = `<strong>Informational Note (ADI &gt; 80):</strong> ${highAdiHours.length} daytime forecast hour(s) exceed <strong>ADI 80</strong> — rapid vertical mixing may increase spotting or holding difficulty.`;
       } else {
         adi80El.style.display = 'none';
       }
 
-      const highLvoriHours = cachedHourlyRecords.filter(r => r.lvoriValue !== null && r.lvoriValue >= 8);
-      const lvoriEl = document.getElementById('lvori-caution-note');
-      if (highLvoriHours.length > 0) {
-        lvoriEl.style.display = 'block';
-        lvoriEl.innerHTML = `<strong>Roadway Visibility / Super-Fog Caution (Non-Blocking):</strong> ${highLvoriHours.length} forecast hour(s) reach <strong>LVORI 8–10</strong> (high nighttime/early-morning fog & smoke risk near roadways). Burn windows are not disqualified.`;
+      // Informational Alert 2: Nighttime Super-Fog Screening
+      const superFogHours = cachedHourlyRecords.filter(r => isSuperFogCondition(r));
+      const superFogEl = document.getElementById('superfog-alert-note');
+      if (superFogHours.length > 0) {
+        const sample = superFogHours[0];
+        const sampleTime = sample.pTime.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+        superFogEl.style.display = 'block';
+        superFogEl.innerHTML = `<strong>Super-Fog Weather Match (${superFogHours.length} overnight hr(s), e.g. ${sampleTime}):</strong> Forecast shows RH ≥ 90%, light winds (≤ 6 mph), clear/mostly clear skies, and Night LVORI ≥ 8. Run the <a href="${CFG.superFogUrl || 'https://superfog.rxsmoke.org/'}" target="_blank" rel="noopener noreferrer">USFS Super-Fog Model (superfog.rxsmoke.org) ↗</a> to check roadway visibility risk.`;
       } else {
-        lvoriEl.style.display = 'none';
+        superFogEl.style.display = 'none';
       }
 
       const hasAnyConstraint = (minTemp !== null || maxTemp !== null || minRH !== null || maxRH !== null || maxWind !== null || maxGust !== null || minVent !== null || hasWindDir);
@@ -1185,7 +1202,7 @@
         const ventMissing = (minVent !== null && r.adiValue === null);
         const minVentOk = (minVent === null || (r.adiValue !== null && r.adiValue >= minVent));
 
-        // Note: LVORI is intentionally non-blocking and never disqualifies isGo
+        // Informational only: LVORI & Sky Cover never block isGo
         r.isGo = hasAnyConstraint ? (tempOk && rhOk && windOk && minVentOk) : false;
         r.tempOk = tempOk;
         r.rhOk = rhOk;
@@ -1218,7 +1235,10 @@
         const inRxCount = records.filter(r => r.isGo).length;
         const maxPoP = Math.max(...records.map(r => r.pop || 0));
         const totalRain = records.reduce((sum, r) => sum + (r.rainIn || 0), 0);
-        const maxLvori = Math.max(...records.map(r => r.lvoriValue || 0));
+
+        // Peak Nighttime LVORI for that 24-hr cycle (focusing on night hours)
+        const nightRecs = records.filter(r => !r.isDaytime && r.lvoriValue !== null);
+        const peakNightLvori = nightRecs.length ? Math.max(...nightRecs.map(r => r.lvoriValue)) : null;
 
         let statusText = '', cardStateClass = '';
         if (!hasAnyConstraint) statusText = 'NO RX SET';
@@ -1238,7 +1258,11 @@
         card.onclick = () => selectDayFromCard(key);
 
         const stormBadge = (totalRain >= 0.1 && maxPoP >= 40) ? `<div class="storm-badge">RAIN / STORM</div>` : '';
-        const lvoriSub = maxLvori >= 8 ? `<div class="lvori-sub">LVORI ${maxLvori} Caution</div>` : '';
+        let lvoriHtml = '';
+        if (peakNightLvori !== null) {
+          const cls = peakNightLvori >= 8 ? 'high' : (peakNightLvori >= 6 ? 'mod' : 'low');
+          lvoriHtml = `<div class="lvori-sub ${cls}">Night LVORI: ${peakNightLvori}/10</div>`;
+        }
 
         card.innerHTML = `
           ${stormBadge}
@@ -1246,7 +1270,7 @@
           <div class="day-date">${dateStr}</div>
           <div class="status-pill">${statusText}</div>
           <div class="day-stats"><div>${Math.min(...records.map(r => r.temp))}° to ${Math.max(...records.map(r => r.temp))}°F</div></div>
-          ${lvoriSub}
+          ${lvoriHtml}
         `;
         container.appendChild(card);
       });
@@ -1299,19 +1323,19 @@
         const rhCls = (minRH !== null || maxRH !== null) ? (r.rhOk ? 'cell-pass' : 'cell-fail') : '';
         const windCls = (maxWind !== null || maxGust !== null || hasWindDir) ? (r.windOk ? 'cell-pass' : 'cell-fail') : '';
 
-        const ventDisplay = r.adiValue !== null ? `ADI ${r.adiValue}<br><span style="font-size:10px; opacity:0.85;">(${r.ventCat.text})</span>` : 'N/A';
+        const ventDisplay = r.adiValue !== null ? `ADI ${r.adiValue}<br><span style="font-size:9.5px; opacity:0.85;">(${r.ventCat.text})</span>` : 'N/A';
         let ventCls = r.ventCat.cls;
         if (minVent !== null) ventCls = r.adiValue === null ? 'cell-warn' : (r.minVentOk ? 'cell-pass' : 'cell-fail');
 
-        let mHtml = `<div style="font-size:10.5px; color:#64748b;">${r.pop}%</div>`;
-        mHtml += r.rainIn >= 0.01 ? `<div style="color:#0284c7; font-weight:600;">${r.rainIn.toFixed(2)}" R</div>` : `<div style="color:#cbd5e1;">--</div>`;
+        const skyText = r.skyCover !== null ? `${r.skyCover}% Sky` : '--';
+        const rainText = r.rainIn >= 0.01 ? `<span style="color:#0284c7; font-weight:600;">${r.rainIn.toFixed(2)}" R</span>` : `${r.pop}% PoP`;
 
         tr.innerHTML = `
           <td class="${dateCls}" style="border-right: 2px solid #cbd5e1;"><strong>${weekday} ${month}/${day}</strong><br>${time}</td>
           <td class="${tempCls}">${r.temp}°F</td>
           <td class="${rhCls}">${r.rh !== null ? r.rh + '%' : 'N/A'}</td>
           <td class="${windCls}">${r.windDisplay}</td>
-          <td>${mHtml}</td>
+          <td><div style="font-weight:600; color:#334155;">${skyText}</div><div style="font-size:10px; color:#64748b;">${rainText}</div></td>
           <td>${r.tWindMph !== null ? r.tWindMph + ' mph' : 'N/A'}</td>
           <td class="${ventCls}">${ventDisplay}</td>
           <td>${getLvoriBadgeHtml(r.lvoriValue)}</td>
@@ -1325,6 +1349,7 @@
       if (!event.data) return;
       try {
         const payload = (typeof event.data === 'string') ? JSON.parse(event.data) : event.data;
+        if (payload.type === 'PREVIEW_UPLOADED_UNITS') return;
         const geom = payload.geometry || payload.rings;
         const attrs = payload.attributes || {};
         const pName = sanitizeUnitName(attrs.UNIT_NAME || attrs.Name || attrs.name || payload.unit || payload.name);
@@ -1332,6 +1357,8 @@
           activeUnitLabel = pName;
           document.getElementById('unit-title').innerText = activeUnitLabel;
         }
+        updateFireHistoryBanner(payload.fireHistory || null);
+
         if (payload.rings?.length) {
           isUploadedUnit = false;
           currentRings = payload.rings;
@@ -1377,12 +1404,15 @@
 
       let sevenDayHtml = '';
       if (show7Day) {
+        const histHtml = document.getElementById('history-row').style.display !== 'none'
+          ? `<div style="font-size:11.5px; margin-bottom:8px;">${document.getElementById('history-row').innerHTML}</div>` : '';
         sevenDayHtml = `
-          <div class="sec">Drought Conditions & 7-Day Burn Window Outlook</div>
-          <div style="font-size:12px; margin-bottom:8px;">
+          <div class="sec">Drought, Stand History & 7-Day Burn Window Outlook</div>
+          <div style="font-size:12px; margin-bottom:6px;">
             <strong>KBDI Drought Index:</strong> ${kbdiSummary} &nbsp;|&nbsp;
             <strong>7-Day Forecast Precip:</strong> ${document.getElementById('banner-forecast-precip').innerText}
           </div>
+          ${histHtml}
           <div style="display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; margin-bottom:12px;">
             ${document.getElementById('day-cards-grid').innerHTML}
           </div>
