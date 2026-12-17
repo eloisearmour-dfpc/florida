@@ -82,7 +82,7 @@
       box-sizing: border-box;
     }
     .rx-field select { padding: 6px 8px; cursor: pointer; }
-    .custom-select-btn {
+ .custom-select-btn {
       padding: 7px 8px;
       font-size: 12.5px;
       border: 1px solid #cbd5e1;
@@ -95,7 +95,8 @@
       align-items: center;
       color: #0f172a;
       user-select: none;
-      height: 31px;
+      box-sizing: border-box;
+      height: 33px;
     }
     .custom-dropdown-menu {
       position: absolute;
@@ -423,7 +424,7 @@
     </div>
 
     <div id="adi-80-select-caution" class="info-banner">
-      <strong>Informational Note (ADI &gt; 80):</strong> Daytime ADI values above 80 indicate very unstable air, rapid vertical mixing, and potential spotting or holding difficulty.
+      <strong>Caution (ADI &gt; 80):</strong> Daytime ADI values above 80 indicate very unstable air, rapid vertical mixing, and potential spotting or holding difficulty.
     </div>
 
     <button id="evalBtn" onclick="handleEvaluateClick()">Evaluate 7-Day Forecast</button>
@@ -437,7 +438,7 @@
           <span class="g-label">KBDI Drought Index:</span>
           <input type="number" id="kbdiInput" class="kbdi-input" min="0" max="800" placeholder="0–800" oninput="updateKbdiBadge()">
           <span class="g-val" id="kbdi-tier-label" style="font-size:12px; color:#475569;">Enter local KBDI</span>
-          <a class="kbdi-link" href="https://www.wfas.net/index.php/keetch-byram-index-moisture--drought-49" target="_blank" rel="noopener noreferrer">(WFAS KBDI Map ↗)</a>
+          <a class="kbdi-link" href="https://www.drought.gov/data-maps-tools/keetch-byram-drought-index" target="_blank" rel="noopener noreferrer">(WFAS KBDI Map ↗)</a>
         </div>
         <div class="ground-stat">
           <span class="g-label">7-Day Forecast Precip:</span>
@@ -1157,7 +1158,7 @@
       const adi80El = document.getElementById('adi-80-forecast-note');
       if (highAdiHours.length > 0) {
         adi80El.style.display = 'block';
-        adi80El.innerHTML = `<strong>Informational Note (ADI &gt; 80):</strong> ${highAdiHours.length} daytime forecast hour(s) exceed <strong>ADI 80</strong> — rapid vertical mixing may increase spotting or holding difficulty.`;
+        adi80El.innerHTML = `<strong>Caution (ADI &gt; 80):</strong> ${highAdiHours.length} daytime forecast hour(s) exceed <strong>ADI 80</strong> — rapid vertical mixing may increase spotting or holding difficulty.`;
       } else {
         adi80El.style.display = 'none';
       }
