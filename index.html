@@ -536,17 +536,20 @@
           } catch (e) {}
         }
 
-        // 2. TWIG Interagency Fuel Treatments (Removed overly strict STATE filter so units populate)
+    // 2. TWIG Interagency Fuel Treatments (Public — do NOT attach USFS token)
         if (CFG.layers?.twigUnits?.url && L.esri) {
           try {
-            twigLayer = L.esri.featureLayer(
-              buildFeatureLayerOptions(CFG.layers.twigUnits.url, {
+            twigLayer = L.esri.featureLayer({
+              url: CFG.layers.twigUnits.url,
+              where: '1=1',
+              minZoom: 8,
+              style: () => ({
                 color: '#0d9488',
                 weight: 1.25,
                 fillColor: '#14b8a6',
-                fillOpacity: 0.14
-              }, '1=1')
-            );
+                fillOpacity: 0.16
+              })
+            });
             twigLayer.on('click', (e) => {
               L.DomEvent.stopPropagation(e);
               selectPolygonFeature(e.layer.feature, e.layer, 'TWIG Treatment', e.latlng);
