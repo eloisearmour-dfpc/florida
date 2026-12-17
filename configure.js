@@ -51,7 +51,7 @@ window.RX_TOOL_CONFIG = {
   },
 
   // Regional Reference Links
-  kbdiReferenceUrl: "https://www.wfas.net/index.php/keetch-byram-index-moisture--drought-49",
+  kbdiReferenceUrl: "https://www.drought.gov/data-maps-tools/keetch-byram-drought-index",
   superFogUrl: "https://superfog.rxsmoke.org/",
 
   // Agency Attribution & Disclaimer
