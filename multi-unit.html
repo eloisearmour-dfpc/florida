@@ -102,7 +102,7 @@
       background: #ffffff;
       box-sizing: border-box;
     }
-    .custom-select-btn {
+   .custom-select-btn {
       padding: 7px 8px;
       font-size: 12.5px;
       border: 1px solid #cbd5e1;
@@ -113,7 +113,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      height: 31px;
+      color: #0f172a;
+      user-select: none;
+      box-sizing: border-box;
+      height: 33px;
     }
     .custom-dropdown-menu {
       position: absolute;
@@ -290,7 +293,7 @@
     </div>
 
     <div id="adi-80-caution" class="info-banner">
-      <strong>Informational Note (ADI &gt; 80):</strong> Daytime ADI above 80 indicates rapid vertical mixing and potential spotting or holding difficulty.
+      <strong>Caution (ADI &gt; 80):</strong> Daytime ADI above 80 indicates rapid vertical mixing and potential spotting or holding difficulty.
     </div>
 
     <button id="scanBtn" onclick="handleScanButtonClick()" disabled>Select a District or Upload Units to Scan</button>
@@ -1002,9 +1005,9 @@
       } else ventNoteEl.style.display = 'none';
 
       const sfNoteEl = document.getElementById('superfog-scan-note');
-      if (superFogUnitsCount > 0) {
+     if (superFogUnitsCount > 0) {
         sfNoteEl.style.display = 'block';
-        sfNoteEl.innerHTML = `<strong>Informational Super-Fog Notice:</strong> ${superFogUnitsCount} scanned unit(s) match overnight Super-Fog screening thresholds (RH ≥ 90%, light winds ≤ 6 mph, clear/mostly clear skies, Night LVORI ≥ 8). Consider running the <a href="${CFG.superFogUrl || 'https://superfog.rxsmoke.org/'}" target="_blank" rel="noopener noreferrer" style="color:#0078d4; font-weight:700;">USFS Super-Fog Model (superfog.rxsmoke.org) ↗</a> to evaluate potential roadway visibility impacts.`;
+        sfNoteEl.innerHTML = `<strong>Caution — Super-Fog Conditions (${superFogUnitsCount} unit(s)):</strong> Overnight forecast conditions match Super-Fog screening thresholds (RH ≥ 90%, light winds ≤ 6 mph, clear/mostly clear skies, Night LVORI ≥ 8). Consider running the <a href="${CFG.superFogUrl || 'https://superfog.rxsmoke.org/'}" target="_blank" rel="noopener noreferrer" style="color:#0078d4; font-weight:700;">USFS Super-Fog Model (superfog.rxsmoke.org) ↗</a> to evaluate potential roadway visibility impacts.`;
       } else sfNoteEl.style.display = 'none';
 
       renderDashboard(globalDayTotals, hasAnyConstraint);
